@@ -1,0 +1,34 @@
+[
+  {
+    "id": "princess-rose",
+    "title": "장미 드레스 공주",
+    "category": "classic",
+    "image": "./templates/princess-rose.png",
+    "effect": "sparkles",
+    "description": "우아한 장미 드레스와 반짝이는 왕관을 쓴 공주님"
+  },
+  {
+    "id": "princess-unicorn",
+    "title": "유니콘과 공주",
+    "category": "animal",
+    "image": "./templates/princess-unicorn.png",
+    "effect": "butterflies",
+    "description": "귀여운 아기 유니콘 친구와 함께 놀아요"
+  },
+  {
+    "id": "princess-cherry",
+    "title": "벚꽃 공주",
+    "category": "nature",
+    "image": "./templates/princess-cherry.png",
+    "effect": "petals",
+    "description": "봄바람에 흩날리는 벚꽃 정원의 공주님"
+  },
+  {
+    "id": "princess-mermaid",
+    "title": "인어 공주",
+    "category": "fantasy",
+    "image": "./templates/princess-mermaid.png",
+    "effect": "bubbles",
+    "description": "바닷속 조개와 물고기 친구들과 노래하는 인어 공주님"
+  }
+]
