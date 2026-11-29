@@ -49,7 +49,7 @@ export const App: React.FC = () => {
 
   const [activeTool, setActiveTool] = useState<ToolType>('brush');
   const [activeColor, setActiveColor] = useState<string>(PALETTE_32[2].hex); // 프린세스 핑크
-  const [activeSizeKey, setActiveSizeKey] = useState<BrushSizeKey>('medium');
+  const [activeSizeKey, setActiveSizeKey] = useState<BrushSizeKey>('thin');
 
   const [undoCount, setUndoCount] = useState<number>(0);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);

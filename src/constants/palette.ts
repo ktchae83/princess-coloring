@@ -66,9 +66,9 @@ export const BRUSH_SIZES: {
   radius: number;
   previewPx: number;
 }[] = [
-  { key: 'thin', label: '가늘게', radius: 12, previewPx: 10 },
-  { key: 'medium', label: '보통', radius: 26, previewPx: 18 },
-  { key: 'thick', label: '굵게', radius: 48, previewPx: 26 },
+  { key: 'thin', label: '가늘게', radius: 5, previewPx: 8 },
+  { key: 'medium', label: '보통', radius: 11, previewPx: 14 },
+  { key: 'thick', label: '굵게', radius: 22, previewPx: 22 },
 ];
 
 export const CATEGORIES: {
