@@ -10,6 +10,7 @@ import {
   loadAllDrawingsMap,
   saveDrawingToDB,
 } from './utils/storage';
+import { playSoundEffect, setSoundMuted } from './utils/sound';
 
 const FALLBACK_TEMPLATES: TemplateItem[] = [
   {
@@ -53,6 +54,7 @@ export const App: React.FC = () => {
   const [undoCount, setUndoCount] = useState<number>(0);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [isMagicPlaying, setIsMagicPlaying] = useState<boolean>(false);
+  const [isMuted, setIsMuted] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const [savedDrawings, setSavedDrawings] = useState<Record<string, SavedDrawing>>({});
@@ -119,11 +121,13 @@ export const App: React.FC = () => {
     };
     saveDrawingToDB(record);
     setSavedDrawings((prev) => ({ ...prev, [tplId]: record }));
+    playSoundEffect('save');
     showToast('💾 공주님 그림이 안전하게 저장되었어요!');
   };
 
-  const handleCapture = () => {
-    canvasRef.current?.exportImage();
+  const handleCapture = async () => {
+    await canvasRef.current?.exportImage();
+    playSoundEffect('save');
     showToast('📸 예쁜 그림을 사진으로 저장했어요!');
   };
 
@@ -138,6 +142,7 @@ export const App: React.FC = () => {
     };
     saveDrawingToDB(record);
     setSavedDrawings((prev) => ({ ...prev, [tplId]: record }));
+    playSoundEffect('magic');
 
     setIsMagicPlaying(false);
     if (magicTimerRef.current) window.clearTimeout(magicTimerRef.current);
@@ -147,6 +152,16 @@ export const App: React.FC = () => {
       magicTimerRef.current = window.setTimeout(() => {
         setIsMagicPlaying(false);
       }, 4200);
+    });
+  };
+
+  const handleToggleMute = () => {
+    setIsMuted((prev) => {
+      const next = !prev;
+      setSoundMuted(next);
+      if (!next) playSoundEffect('pop');
+      showToast(next ? '🔇 효과음을 껐어요' : '🔊 효과음을 켰어요');
+      return next;
     });
   };
 
@@ -187,12 +202,23 @@ export const App: React.FC = () => {
         totalCount={templates.length}
         isCompleted={currentSaved?.completed ?? false}
         isMagicPlaying={isMagicPlaying}
-        onOpenModal={() => setIsModalOpen(true)}
-        onPrev={handlePrevTemplate}
-        onNext={handleNextTemplate}
+        isMuted={isMuted}
+        onOpenModal={() => {
+          playSoundEffect('pop');
+          setIsModalOpen(true);
+        }}
+        onPrev={() => {
+          playSoundEffect('pop');
+          handlePrevTemplate();
+        }}
+        onNext={() => {
+          playSoundEffect('pop');
+          handleNextTemplate();
+        }}
         onManualSave={handleManualSave}
         onCapture={handleCapture}
         onTriggerMagic={handleTriggerMagic}
+        onToggleMute={handleToggleMute}
       />
 
       <div className="workspace-area">
@@ -214,10 +240,22 @@ export const App: React.FC = () => {
           activeSizeKey={activeSizeKey}
           canUndo={undoCount > 0}
           undoCount={undoCount}
-          onSelectTool={setActiveTool}
-          onSelectColor={handleSelectColor}
-          onSelectSize={setActiveSizeKey}
-          onUndo={() => canvasRef.current?.undo()}
+          onSelectTool={(t) => {
+            playSoundEffect('pop');
+            setActiveTool(t);
+          }}
+          onSelectColor={(c) => {
+            playSoundEffect('pop');
+            handleSelectColor(c);
+          }}
+          onSelectSize={(s) => {
+            playSoundEffect('pop');
+            setActiveSizeKey(s);
+          }}
+          onUndo={() => {
+            playSoundEffect('undo');
+            canvasRef.current?.undo();
+          }}
           onResetCanvas={handleResetCanvas}
         />
       </div>

@@ -7,12 +7,14 @@ interface TopBarProps {
   totalCount: number;
   isCompleted: boolean;
   isMagicPlaying: boolean;
+  isMuted: boolean;
   onOpenModal: () => void;
   onPrev: () => void;
   onNext: () => void;
   onManualSave: () => void;
   onCapture: () => void;
   onTriggerMagic: () => void;
+  onToggleMute: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -21,12 +23,14 @@ export const TopBar: React.FC<TopBarProps> = ({
   totalCount,
   isCompleted,
   isMagicPlaying,
+  isMuted,
   onOpenModal,
   onPrev,
   onNext,
   onManualSave,
   onCapture,
   onTriggerMagic,
+  onToggleMute,
 }) => {
   return (
     <header className="top-bar">
@@ -76,6 +80,16 @@ export const TopBar: React.FC<TopBarProps> = ({
       </div>
 
       <div className="top-bar-right">
+        <button
+          type="button"
+          className="top-btn sound-btn"
+          onClick={onToggleMute}
+          aria-label={isMuted ? '소리 켜기' : '소리 끄기'}
+          title={isMuted ? '소리 켜기' : '소리 끄기'}
+        >
+          <span className="btn-emoji">{isMuted ? '🔇' : '🔊'}</span>
+        </button>
+
         <button
           type="button"
           className="top-btn save-btn"

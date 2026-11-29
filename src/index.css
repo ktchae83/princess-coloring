@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light only;
   --bg-gradient: linear-gradient(135deg, #fff0f7 0%, #f5ebff 52%, #e8f5ff 100%);
   --panel-bg: rgba(255, 255, 255, 0.92);
   --pink-primary: #ff4d94;
@@ -27,9 +28,16 @@ body,
   height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
+  touch-action: manipulation;
   background: var(--bg-gradient);
   font-family: 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', sans-serif;
   color: var(--text-dark);
+}
+
+html,
+body {
+  position: fixed;
+  inset: 0;
 }
 
 /* 전체 100dvh 고정 레이아웃 */
@@ -132,6 +140,14 @@ body,
   animation: starPulse 1.4s infinite alternate ease-in-out;
 }
 
+.sound-btn {
+  min-width: 48px;
+  padding: 0 12px;
+  background: #fffbeb;
+  border-color: #fde68a;
+  box-shadow: 0 3px 0 #fde68a;
+}
+
 .save-btn {
   background: #f0fdf4;
   border-color: #86efac;
@@ -183,6 +199,7 @@ body,
 
 .canvas-frame {
   position: relative;
+  isolation: isolate;
   height: 100%;
   max-height: calc(100dvh - 96px);
   max-width: 100%;
@@ -897,6 +914,13 @@ body,
     padding: 0 10px;
     font-size: 13px;
     gap: 5px;
+    max-width: 170px;
+  }
+
+  .template-title-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .template-index-badge {
@@ -940,6 +964,8 @@ body,
     border-radius: 18px;
     justify-content: flex-start;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
   }
 
   .panel-section,
@@ -997,5 +1023,85 @@ body,
   .magic-banner {
     font-size: 14px;
     padding: 7px 14px;
+  }
+}
+
+/* 핸드폰 가로 모드 (예: 844x390, 667x375) 컴팩트 좌우 분할 */
+@media (max-height: 520px) and (orientation: landscape) {
+  .top-bar {
+    height: 48px;
+    min-height: 48px;
+    padding: 0 10px;
+  }
+
+  .top-btn,
+  .template-title-pill {
+    min-height: 36px;
+    font-size: 12.5px;
+    padding: 0 10px;
+    border-radius: 11px;
+  }
+
+  .sound-btn {
+    min-width: 38px;
+    padding: 0 8px;
+  }
+
+  .workspace-area {
+    flex-direction: row;
+    padding: 6px 10px;
+    gap: 10px;
+  }
+
+  .canvas-frame {
+    height: 100%;
+    width: auto;
+    max-height: calc(100dvh - 60px);
+    border-width: 3px;
+    border-radius: 16px;
+  }
+
+  .tool-panel {
+    width: 360px;
+    min-width: 320px;
+    max-width: 390px;
+    padding: 8px 10px;
+    gap: 6px;
+    border-radius: 16px;
+    justify-content: flex-start;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+
+  .panel-section,
+  .palette-section {
+    flex: 0 0 auto;
+    min-height: auto;
+  }
+
+  .tool-btn {
+    min-height: 40px;
+    border-radius: 10px;
+  }
+
+  .tool-icon {
+    font-size: 16px;
+  }
+
+  .tool-label {
+    font-size: 11px;
+  }
+
+  .size-btn,
+  .action-btn {
+    min-height: 36px;
+    font-size: 11.5px;
+  }
+
+  .color-swatch-btn {
+    height: 32px;
+    min-height: 32px;
+    border-radius: 8px;
   }
 }

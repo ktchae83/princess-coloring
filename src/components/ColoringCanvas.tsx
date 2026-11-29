@@ -11,13 +11,14 @@ import { BrushSizeKey, TemplateItem, ToolType } from '../types/coloring';
 import { drawStrokeSegment, StrokePoint, StrokeState } from '../utils/drawingEngine';
 import { exportMergedPng } from '../utils/exportImage';
 import { performFloodFill } from '../utils/floodFill';
+import { playSoundEffect } from '../utils/sound';
 import { MagicOverlay } from './MagicOverlay';
 import { PuppetCanvas } from './PuppetCanvas';
 
 export interface ColoringCanvasHandle {
   undo: () => void;
   resetCanvas: () => void;
-  exportImage: () => string;
+  exportImage: () => Promise<string>;
   getDataUrl: () => string;
 }
 
@@ -168,10 +169,10 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
           fillWhiteBackground(ctx);
           triggerSave();
         },
-        exportImage: () => {
+        exportImage: async () => {
           const canvas = drawingCanvasRef.current;
           if (!canvas) return '';
-          return exportMergedPng(canvas, outlineImgRef.current, template.title);
+          return await exportMergedPng(canvas, outlineImgRef.current, template.title);
         },
         getDataUrl: () => {
           const canvas = drawingCanvasRef.current;
@@ -211,6 +212,7 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
           activeColor
         );
         if (filled) {
+          playSoundEffect('fill');
           triggerSave();
         } else {
           // 변경이 없었으면 방금 넣은 스냅샷 회수
