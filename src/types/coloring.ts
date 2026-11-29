@@ -13,6 +13,17 @@ export type ToolType =
 
 export type BrushSizeKey = 'thin' | 'medium' | 'thick';
 
+export interface AnimatedPart {
+  id: string;
+  pivot: [number, number];
+  polygon: [number, number][];
+  motion: 'wave' | 'sway' | 'kick' | 'swim' | 'bob';
+  amplitudeDeg: number;
+  speed: number;
+  phase?: number;
+  bobY?: number;
+}
+
 export interface TemplateItem {
   id: string;
   title: string;
@@ -20,6 +31,7 @@ export interface TemplateItem {
   image: string;
   effect: EffectType;
   description?: string;
+  parts?: AnimatedPart[];
 }
 
 export interface SavedDrawing {

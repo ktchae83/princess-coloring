@@ -196,9 +196,19 @@ body,
 }
 
 .canvas-frame.magic-alive {
-  animation: princessDance 0.9s ease-in-out infinite alternate;
   border-color: #f59e0b;
-  box-shadow: 0 0 32px rgba(245, 158, 11, 0.55), 0 0 0 4px #fffbeb inset;
+  box-shadow: 0 0 28px rgba(245, 158, 11, 0.48), 0 0 0 4px #fffbeb inset;
+}
+
+.puppet-animation-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 5;
+  background: #ffffff;
 }
 
 .drawing-canvas-layer {

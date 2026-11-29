@@ -12,6 +12,7 @@ import { drawStrokeSegment, StrokePoint, StrokeState } from '../utils/drawingEng
 import { exportMergedPng } from '../utils/exportImage';
 import { performFloodFill } from '../utils/floodFill';
 import { MagicOverlay } from './MagicOverlay';
+import { PuppetCanvas } from './PuppetCanvas';
 
 export interface ColoringCanvasHandle {
   undo: () => void;
@@ -285,6 +286,14 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
             alt={template.title}
             className="outline-image-layer"
             draggable={false}
+          />
+
+          {/* 관절 애니메이션 레이어: 그림 전체가 아닌 팔·다리·꼬리 부위만 움직임 */}
+          <PuppetCanvas
+            isPlaying={isMagicPlaying}
+            drawingCanvas={drawingCanvasRef.current}
+            outlineImage={outlineImgRef.current}
+            parts={template.parts}
           />
 
           {!isTemplateLoaded && (
