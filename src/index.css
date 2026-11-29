@@ -938,7 +938,14 @@ body,
     padding: 10px;
     gap: 8px;
     border-radius: 18px;
+    justify-content: flex-start;
     overflow-y: auto;
+  }
+
+  .panel-section,
+  .palette-section {
+    flex: 0 0 auto;
+    min-height: auto;
   }
 
   .tool-btn {
