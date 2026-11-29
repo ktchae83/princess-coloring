@@ -113,9 +113,9 @@ export const ToolPanel: React.FC<ToolPanelProps> = ({
               type="button"
               className="action-btn reset-btn"
               onClick={handleResetClick}
-              aria-label="새로 칠하기"
+              aria-label="초기화"
             >
-              🗑️ 새로
+              🔄 초기화
             </button>
           ) : (
             <div className="reset-confirm-inline">

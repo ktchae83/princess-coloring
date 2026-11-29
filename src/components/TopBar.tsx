@@ -12,6 +12,7 @@ interface TopBarProps {
   onPrev: () => void;
   onNext: () => void;
   onManualSave: () => void;
+  onResetCanvas: () => void;
   onCapture: () => void;
   onTriggerMagic: () => void;
   onToggleMute: () => void;
@@ -28,6 +29,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onPrev,
   onNext,
   onManualSave,
+  onResetCanvas,
   onCapture,
   onTriggerMagic,
   onToggleMute,
@@ -98,6 +100,16 @@ export const TopBar: React.FC<TopBarProps> = ({
         >
           <span className="btn-emoji">💾</span>
           <span>저장</span>
+        </button>
+
+        <button
+          type="button"
+          className="top-btn top-reset-btn"
+          onClick={onResetCanvas}
+          aria-label="그림 초기화하기"
+        >
+          <span className="btn-emoji">🔄</span>
+          <span>초기화</span>
         </button>
 
         <button

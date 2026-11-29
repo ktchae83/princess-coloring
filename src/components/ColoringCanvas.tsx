@@ -167,7 +167,6 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
 
           pushUndoSnapshot();
           fillWhiteBackground(ctx);
-          triggerSave();
         },
         exportImage: async () => {
           const canvas = drawingCanvasRef.current;

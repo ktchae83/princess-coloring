@@ -166,6 +166,7 @@ export const App: React.FC = () => {
   };
 
   const handleResetCanvas = () => {
+    setIsMagicPlaying(false);
     canvasRef.current?.resetCanvas();
     const tplId = currentTemplate.id;
     deleteDrawingFromDB(tplId);
@@ -174,7 +175,8 @@ export const App: React.FC = () => {
       delete copy[tplId];
       return copy;
     });
-    showToast('✨ 새 도화지로 깨끗하게 지웠어요!');
+    playSoundEffect('undo');
+    showToast('🔄 새 도화지로 깨끗하게 초기화했어요!');
   };
 
   const handlePrevTemplate = () => {
@@ -216,6 +218,7 @@ export const App: React.FC = () => {
           handleNextTemplate();
         }}
         onManualSave={handleManualSave}
+        onResetCanvas={handleResetCanvas}
         onCapture={handleCapture}
         onTriggerMagic={handleTriggerMagic}
         onToggleMute={handleToggleMute}

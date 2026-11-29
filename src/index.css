@@ -155,6 +155,13 @@ body {
   box-shadow: 0 3px 0 #86efac;
 }
 
+.top-reset-btn {
+  background: #fff1f2;
+  border-color: #fda4af;
+  color: #be123c;
+  box-shadow: 0 3px 0 #fda4af;
+}
+
 .capture-btn {
   background: #eff6ff;
   border-color: #93c5fd;
