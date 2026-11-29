@@ -71,9 +71,9 @@ export const App: React.FC = () => {
     }, 2200);
   }, []);
 
-  // templates.json 메타데이터 및 IndexedDB 저장 목록 초기 로드
+  // templates.json 메타데이터 및 IndexedDB 저장 목록 초기 로드 (항상 최신 목록을 받도록 캐시 우회)
   useEffect(() => {
-    fetch('./templates/templates.json')
+    fetch(`./templates/templates.json?t=${Date.now()}`, { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : FALLBACK_TEMPLATES))
       .then((data: TemplateItem[]) => {
         if (Array.isArray(data) && data.length > 0) {
