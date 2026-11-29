@@ -1,0 +1,306 @@
+import React, {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
+import { BRUSH_SIZES, CANVAS_SIZE, MAX_UNDO_STEPS } from '../constants/palette';
+import { BrushSizeKey, TemplateItem, ToolType } from '../types/coloring';
+import { drawStrokeSegment, StrokePoint, StrokeState } from '../utils/drawingEngine';
+import { exportMergedPng } from '../utils/exportImage';
+import { performFloodFill } from '../utils/floodFill';
+import { MagicOverlay } from './MagicOverlay';
+
+export interface ColoringCanvasHandle {
+  undo: () => void;
+  resetCanvas: () => void;
+  exportImage: () => string;
+  getDataUrl: () => string;
+}
+
+interface ColoringCanvasProps {
+  template: TemplateItem;
+  activeTool: ToolType;
+  activeColor: string;
+  activeSizeKey: BrushSizeKey;
+  initialDataUrl?: string;
+  isMagicPlaying: boolean;
+  onHistoryChange: (undoCount: number) => void;
+  onAutoSave: (dataUrl: string) => void;
+}
+
+export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasProps>(
+  (
+    {
+      template,
+      activeTool,
+      activeColor,
+      activeSizeKey,
+      initialDataUrl,
+      isMagicPlaying,
+      onHistoryChange,
+      onAutoSave,
+    },
+    ref
+  ) => {
+    const drawingCanvasRef = useRef<HTMLCanvasElement | null>(null);
+    const outlineImgRef = useRef<HTMLImageElement | null>(null);
+    const outlineDataRef = useRef<ImageData | null>(null);
+
+    const undoStackRef = useRef<ImageData[]>([]);
+    const isDrawingRef = useRef(false);
+    const lastPointRef = useRef<StrokePoint | null>(null);
+    const activeTemplateIdRef = useRef<string>('');
+    const hasHydratedSavedRef = useRef<boolean>(false);
+    const strokeStateRef = useRef<StrokeState>({
+      rainbowHue: 0,
+      glitterDistance: 0,
+    });
+
+    const [isTemplateLoaded, setIsTemplateLoaded] = useState(false);
+
+    const brushRadius =
+      BRUSH_SIZES.find((b) => b.key === activeSizeKey)?.radius ?? 26;
+
+    const fillWhiteBackground = useCallback((ctx: CanvasRenderingContext2D) => {
+      ctx.save();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      ctx.restore();
+    }, []);
+
+    const pushUndoSnapshot = useCallback(() => {
+      const canvas = drawingCanvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const snapshot = ctx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      undoStackRef.current.push(snapshot);
+      if (undoStackRef.current.length > MAX_UNDO_STEPS) {
+        undoStackRef.current.shift();
+      }
+      onHistoryChange(undoStackRef.current.length);
+    }, [onHistoryChange]);
+
+    const triggerSave = useCallback(() => {
+      const canvas = drawingCanvasRef.current;
+      if (!canvas) return;
+      hasHydratedSavedRef.current = true;
+      onAutoSave(canvas.toDataURL('image/png'));
+    }, [onAutoSave]);
+
+    // 도안 전환 시 캔버스 및 Undo 스택 초기화
+    useEffect(() => {
+      const canvas = drawingCanvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return;
+
+      if (activeTemplateIdRef.current !== template.id) {
+        activeTemplateIdRef.current = template.id;
+        hasHydratedSavedRef.current = false;
+        undoStackRef.current = [];
+        onHistoryChange(0);
+        fillWhiteBackground(ctx);
+      }
+
+      if (initialDataUrl && !hasHydratedSavedRef.current) {
+        hasHydratedSavedRef.current = true;
+        const savedImg = new Image();
+        savedImg.onload = () => {
+          if (activeTemplateIdRef.current !== template.id) return;
+          fillWhiteBackground(ctx);
+          ctx.drawImage(savedImg, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        };
+        savedImg.src = initialDataUrl;
+      }
+    }, [template.id, initialDataUrl, fillWhiteBackground, onHistoryChange]);
+
+    // 상단 흑백 도안 로드 및 Flood Fill 경계용 ImageData 캐싱
+    useEffect(() => {
+      setIsTemplateLoaded(false);
+      outlineDataRef.current = null;
+
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        outlineImgRef.current = img;
+        const offCanvas = document.createElement('canvas');
+        offCanvas.width = CANVAS_SIZE;
+        offCanvas.height = CANVAS_SIZE;
+        const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+        if (offCtx) {
+          offCtx.fillStyle = '#FFFFFF';
+          offCtx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+          offCtx.drawImage(img, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+          outlineDataRef.current = offCtx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        }
+        setIsTemplateLoaded(true);
+      };
+      img.src = template.image;
+    }, [template.image]);
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        undo: () => {
+          const canvas = drawingCanvasRef.current;
+          if (!canvas || undoStackRef.current.length === 0) return;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return;
+
+          const prev = undoStackRef.current.pop()!;
+          ctx.putImageData(prev, 0, 0);
+          onHistoryChange(undoStackRef.current.length);
+          triggerSave();
+        },
+        resetCanvas: () => {
+          const canvas = drawingCanvasRef.current;
+          if (!canvas) return;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return;
+
+          pushUndoSnapshot();
+          fillWhiteBackground(ctx);
+          triggerSave();
+        },
+        exportImage: () => {
+          const canvas = drawingCanvasRef.current;
+          if (!canvas) return '';
+          return exportMergedPng(canvas, outlineImgRef.current, template.title);
+        },
+        getDataUrl: () => {
+          const canvas = drawingCanvasRef.current;
+          return canvas ? canvas.toDataURL('image/png') : '';
+        },
+      }),
+      [fillWhiteBackground, onHistoryChange, pushUndoSnapshot, template.title, triggerSave]
+    );
+
+    const getCanvasPoint = (e: React.PointerEvent<HTMLCanvasElement>): StrokePoint => {
+      const canvas = drawingCanvasRef.current!;
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = CANVAS_SIZE / rect.width;
+      const scaleY = CANVAS_SIZE / rect.height;
+      return {
+        x: (e.clientX - rect.left) * scaleX,
+        y: (e.clientY - rect.top) * scaleY,
+      };
+    };
+
+    const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+      e.preventDefault();
+      const canvas = drawingCanvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return;
+
+      const pt = getCanvasPoint(e);
+
+      if (activeTool === 'bucket') {
+        pushUndoSnapshot();
+        const filled = performFloodFill(
+          ctx,
+          outlineDataRef.current,
+          pt.x,
+          pt.y,
+          activeColor
+        );
+        if (filled) {
+          triggerSave();
+        } else {
+          // 변경이 없었으면 방금 넣은 스냅샷 회수
+          undoStackRef.current.pop();
+          onHistoryChange(undoStackRef.current.length);
+        }
+        return;
+      }
+
+      canvas.setPointerCapture(e.pointerId);
+      pushUndoSnapshot();
+      isDrawingRef.current = true;
+      lastPointRef.current = pt;
+
+      drawStrokeSegment(
+        ctx,
+        pt,
+        pt,
+        activeTool,
+        activeColor,
+        brushRadius * 2,
+        strokeStateRef.current
+      );
+    };
+
+    const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+      if (!isDrawingRef.current || !lastPointRef.current) return;
+      e.preventDefault();
+      const canvas = drawingCanvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const currentPt = getCanvasPoint(e);
+      drawStrokeSegment(
+        ctx,
+        lastPointRef.current,
+        currentPt,
+        activeTool,
+        activeColor,
+        brushRadius * 2,
+        strokeStateRef.current
+      );
+      lastPointRef.current = currentPt;
+    };
+
+    const handlePointerUpOrCancel = (e: React.PointerEvent<HTMLCanvasElement>) => {
+      if (!isDrawingRef.current) return;
+      e.preventDefault();
+      isDrawingRef.current = false;
+      lastPointRef.current = null;
+      triggerSave();
+    };
+
+    return (
+      <main className="canvas-stage">
+        <div className={`canvas-frame ${isMagicPlaying ? 'magic-alive' : ''}`}>
+          {/* 하단 레이어: 아이가 색칠하는 드로잉 캔버스 */}
+          <canvas
+            ref={drawingCanvasRef}
+            width={CANVAS_SIZE}
+            height={CANVAS_SIZE}
+            className="drawing-canvas-layer"
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUpOrCancel}
+            onPointerCancel={handlePointerUpOrCancel}
+          />
+
+          {/* 상단 레이어: 흑백 외곽선 도안 PNG (mix-blend-mode: multiply) */}
+          <img
+            src={template.image}
+            alt={template.title}
+            className="outline-image-layer"
+            draggable={false}
+          />
+
+          {!isTemplateLoaded && (
+            <div className="canvas-loading-overlay">
+              <span>👑 공주님 도안 불러오는 중...</span>
+            </div>
+          )}
+
+          {/* 최상단 레이어: '움직여라!' 축하 파티클 애니메이션 */}
+          <MagicOverlay
+            effect={template.effect}
+            isPlaying={isMagicPlaying}
+            templateTitle={template.title}
+          />
+        </div>
+      </main>
+    );
+  }
+);
