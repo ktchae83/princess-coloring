@@ -899,22 +899,23 @@ body {
   }
 
   .top-btn {
-    min-height: 40px;
-    padding: 0 10px;
-    font-size: 13px;
-    border-radius: 12px;
+    min-height: 38px;
+    padding: 0 8px;
+    font-size: 12px;
+    border-radius: 11px;
+    white-space: nowrap;
   }
 
   .nav-btn {
-    min-width: 56px;
+    min-width: 46px;
   }
 
   .template-title-pill {
-    min-height: 40px;
-    padding: 0 10px;
-    font-size: 13px;
-    gap: 5px;
-    max-width: 170px;
+    min-height: 38px;
+    padding: 0 8px;
+    font-size: 12px;
+    gap: 4px;
+    max-width: 135px;
   }
 
   .template-title-text {
@@ -1032,25 +1033,47 @@ body {
     height: 48px;
     min-height: 48px;
     padding: 0 10px;
+    flex-wrap: nowrap;
+  }
+
+  .top-bar-left,
+  .top-bar-right {
+    width: auto;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .nav-group {
+    flex: 0 1 auto;
+    gap: 5px;
   }
 
   .top-btn,
   .template-title-pill {
     min-height: 36px;
-    font-size: 12.5px;
-    padding: 0 10px;
-    border-radius: 11px;
+    font-size: 12px;
+    padding: 0 9px;
+    border-radius: 10px;
+    max-width: none;
   }
 
   .sound-btn {
-    min-width: 38px;
-    padding: 0 8px;
+    min-width: 36px;
+    padding: 0 7px;
   }
 
   .workspace-area {
     flex-direction: row;
+    align-items: stretch;
     padding: 6px 10px;
     gap: 10px;
+  }
+
+  .canvas-stage {
+    flex: 1 1 0%;
+    width: auto;
+    min-width: 0;
+    height: 100%;
   }
 
   .canvas-frame {
