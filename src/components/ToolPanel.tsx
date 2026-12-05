@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   BRUSH_SIZES,
   LOCKABLE_BRUSH_TOOLS,
-  PALETTE_32,
-  PALETTE_PAGES,
+  PALETTE_36,
   STICKER_LIST,
   TOOL_LIST,
 } from '../constants/palette';
@@ -40,23 +39,11 @@ export const ToolPanel: React.FC<ToolPanelProps> = ({
   onToggleRegionLock,
   onUndo,
 }) => {
-  const [palettePage, setPalettePage] = useState<number>(0);
-
-  const currentPage = PALETTE_PAGES[palettePage] ?? PALETTE_PAGES[0];
-  const totalPages = PALETTE_PAGES.length;
   const isBrushLockable = LOCKABLE_BRUSH_TOOLS.includes(activeTool);
   const isStickerMode = activeTool === 'sticker';
 
-  const handlePrevPage = () => {
-    setPalettePage((prev) => (prev - 1 + totalPages) % totalPages);
-  };
-
-  const handleNextPage = () => {
-    setPalettePage((prev) => (prev + 1) % totalPages);
-  };
-
   const activeColorName =
-    PALETTE_32.find((c) => c.hex.toUpperCase() === activeColor.toUpperCase())?.name ??
+    PALETTE_36.find((c) => c.hex.toUpperCase() === activeColor.toUpperCase())?.name ??
     activeColor;
 
   const activeSticker =
@@ -167,7 +154,7 @@ export const ToolPanel: React.FC<ToolPanelProps> = ({
         </button>
       </section>
 
-      {/* 3. 스티커 선택 그리드 OR 16색 × 2페이지 대형 원형 팔레트 */}
+      {/* 3. 스티커 선택 그리드 OR 한눈에 보는 36색(6x6) 원형 공주 팔레트 */}
       {isStickerMode ? (
         <section className="panel-section palette-section sticker-tray-section">
           <div className="palette-header-bar">
@@ -202,43 +189,7 @@ export const ToolPanel: React.FC<ToolPanelProps> = ({
       ) : (
         <section className="panel-section palette-section">
           <div className="palette-header-bar">
-            <div className="palette-page-controls" role="tablist" aria-label="색상 팔레트 페이지">
-              <button
-                type="button"
-                className="palette-nav-btn"
-                onClick={handlePrevPage}
-                aria-label="이전 색상 페이지"
-              >
-                ◀
-              </button>
-
-              {PALETTE_PAGES.map((page, idx) => {
-                const isCurrent = idx === palettePage;
-                return (
-                  <button
-                    key={page.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isCurrent}
-                    className={`palette-tab-btn ${isCurrent ? 'active' : ''}`}
-                    onClick={() => setPalettePage(idx)}
-                  >
-                    <span aria-hidden="true">{page.icon}</span>
-                    <span>{page.label}</span>
-                  </button>
-                );
-              })}
-
-              <button
-                type="button"
-                className="palette-nav-btn"
-                onClick={handleNextPage}
-                aria-label="다음 색상 페이지"
-              >
-                ▶
-              </button>
-            </div>
-
+            <span className="section-title">🌈 공주님 36색 팔레트</span>
             <span className="selected-color-chip" title={activeColorName}>
               <span
                 className="selected-color-circle"
@@ -249,11 +200,11 @@ export const ToolPanel: React.FC<ToolPanelProps> = ({
           </div>
 
           <div
-            className="palette-grid-4x4"
+            className="palette-grid-6x6"
             role="listbox"
-            aria-label={`${currentPage.label} 16색 팔레트`}
+            aria-label="36색 색상 팔레트"
           >
-            {currentPage.colors.map((swatch) => {
+            {PALETTE_36.map((swatch) => {
               const isSelected = swatch.hex.toUpperCase() === activeColor.toUpperCase();
               const isWhite = swatch.hex.toUpperCase() === '#FFFFFF';
               return (

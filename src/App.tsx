@@ -5,7 +5,7 @@ import { ResetConfirmModal } from './components/ResetConfirmModal';
 import { TemplateModal } from './components/TemplateModal';
 import { ToolPanel } from './components/ToolPanel';
 import { TopBar } from './components/TopBar';
-import { PALETTE_PAGES, STICKER_LIST } from './constants/palette';
+import { PALETTE_36, STICKER_LIST } from './constants/palette';
 import { BrushSizeKey, SavedDrawing, TemplateItem, ToolType } from './types/coloring';
 import {
   deleteDrawingFromStorage,
@@ -57,7 +57,7 @@ export const App: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState<number>(0);
 
   const [activeTool, setActiveTool] = useState<ToolType>('brush');
-  const [activeColor, setActiveColor] = useState<string>(PALETTE_PAGES[0].colors[0].hex); // 프린세스 핑크
+  const [activeColor, setActiveColor] = useState<string>(PALETTE_36[3].hex); // 프린세스 핑크
   const [activeSizeKey, setActiveSizeKey] = useState<BrushSizeKey>('thin');
   const [activeStickerId, setActiveStickerId] = useState<string>(STICKER_LIST[0].id);
   const [isRegionLockOn, setIsRegionLockOn] = useState<boolean>(true);
