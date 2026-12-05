@@ -236,3 +236,31 @@ export function drawStrokeSegment(
     ctx.restore();
   }
 }
+
+/**
+ * 컬러 스티커(도장)를 캔버스 좌표에 선명하고 입체감 있게 찍습니다.
+ */
+export function drawStickerStamp(
+  ctx: CanvasRenderingContext2D,
+  point: StrokePoint,
+  emoji: string,
+  sizeKey: 'thin' | 'medium' | 'thick'
+): void {
+  const fontPx = sizeKey === 'thin' ? 76 : sizeKey === 'medium' ? 108 : 144;
+  const tilt = ((Math.random() - 0.5) * 18 * Math.PI) / 180;
+
+  ctx.save();
+  ctx.translate(point.x, point.y);
+  ctx.rotate(tilt);
+  ctx.font = `${fontPx}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // 스티커 느낌이 나도록 부드러운 흰색 테두리 광채 효과
+  ctx.shadowColor = 'rgba(255, 255, 255, 0.95)';
+  ctx.shadowBlur = 10;
+  ctx.fillText(emoji, 0, 0);
+  ctx.shadowBlur = 0;
+  ctx.fillText(emoji, 0, 0);
+  ctx.restore();
+}

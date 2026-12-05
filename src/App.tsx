@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ColoringCanvas, ColoringCanvasHandle } from './components/ColoringCanvas';
+import { GalleryModal } from './components/GalleryModal';
 import { ResetConfirmModal } from './components/ResetConfirmModal';
 import { TemplateModal } from './components/TemplateModal';
 import { ToolPanel } from './components/ToolPanel';
 import { TopBar } from './components/TopBar';
-import { PALETTE_PAGES } from './constants/palette';
+import { PALETTE_PAGES, STICKER_LIST } from './constants/palette';
 import { BrushSizeKey, SavedDrawing, TemplateItem, ToolType } from './types/coloring';
 import {
   deleteDrawingFromStorage,
@@ -12,6 +13,12 @@ import {
   saveDrawingToStorage,
 } from './utils/storage';
 import { playSoundEffect, setSoundMuted } from './utils/sound';
+import {
+  cancelSpeech,
+  speakColorName,
+  speakPraise,
+  speakStickerName,
+} from './utils/speech';
 import { preloadTemplates } from './utils/templatePreloader';
 
 const FALLBACK_TEMPLATES: TemplateItem[] = [
@@ -52,9 +59,12 @@ export const App: React.FC = () => {
   const [activeTool, setActiveTool] = useState<ToolType>('brush');
   const [activeColor, setActiveColor] = useState<string>(PALETTE_PAGES[0].colors[0].hex); // 프린세스 핑크
   const [activeSizeKey, setActiveSizeKey] = useState<BrushSizeKey>('thin');
+  const [activeStickerId, setActiveStickerId] = useState<string>(STICKER_LIST[0].id);
+  const [isRegionLockOn, setIsRegionLockOn] = useState<boolean>(true);
 
   const [undoCount, setUndoCount] = useState<number>(0);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [isGalleryOpen, setIsGalleryOpen] = useState<boolean>(false);
   const [isResetModalOpen, setIsResetModalOpen] = useState<boolean>(false);
   const [isMagicPlaying, setIsMagicPlaying] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(false);
@@ -93,7 +103,7 @@ export const App: React.FC = () => {
     });
   }, []);
 
-  // 도안 목록 로드 즉시 백그라운드 썸네일 프리로딩 (모달 오픈 시 빈칸 지연 방지)
+  // 도안 목록 로드 즉시 백그라운드 썸네일 프리로딩
   useEffect(() => {
     if (templates.length === 0) return;
     preloadTemplates(templates, (templateId, thumbUrl) => {
@@ -105,6 +115,12 @@ export const App: React.FC = () => {
 
   const currentTemplate = templates[currentIndex] || templates[0];
   const currentSaved = savedDrawings[currentTemplate.id];
+  const activeStickerEmoji =
+    STICKER_LIST.find((st) => st.id === activeStickerId)?.emoji ?? STICKER_LIST[0].emoji;
+
+  const galleryCount = templates.filter(
+    (tpl) => Boolean(savedDrawings[tpl.id]?.dataUrl)
+  ).length;
 
   const handleAutoSave = useCallback(
     (dataUrl: string) => {
@@ -141,6 +157,7 @@ export const App: React.FC = () => {
     void saveDrawingToStorage(record);
     setSavedDrawings((prev) => ({ ...prev, [tplId]: record }));
     playSoundEffect('magic');
+    speakPraise();
 
     setIsMagicPlaying(false);
     if (magicTimerRef.current) window.clearTimeout(magicTimerRef.current);
@@ -157,8 +174,12 @@ export const App: React.FC = () => {
     setIsMuted((prev) => {
       const next = !prev;
       setSoundMuted(next);
-      if (!next) playSoundEffect('pop');
-      showToast(next ? '🔇 효과음을 껐어요' : '🔊 효과음을 켰어요');
+      if (next) {
+        cancelSpeech();
+      } else {
+        playSoundEffect('pop');
+      }
+      showToast(next ? '🔇 소리를 껐어요' : '🔊 소리를 켰어요');
       return next;
     });
   };
@@ -188,11 +209,30 @@ export const App: React.FC = () => {
     setCurrentIndex((prev) => (prev + 1) % templates.length);
   };
 
-  const handleSelectColor = (hex: string) => {
+  const handleSelectColor = (hex: string, colorName: string) => {
     setActiveColor(hex);
-    if (activeTool === 'eraser') {
+    if (activeTool === 'eraser' || activeTool === 'sticker') {
       setActiveTool('brush');
     }
+    playSoundEffect('pop');
+    speakColorName(colorName);
+  };
+
+  const handleSelectSticker = (stickerId: string, label: string) => {
+    setActiveStickerId(stickerId);
+    playSoundEffect('pop');
+    speakStickerName(label);
+  };
+
+  const handleToggleRegionLock = () => {
+    setIsRegionLockOn((prev) => {
+      const next = !prev;
+      playSoundEffect('pop');
+      showToast(
+        next ? '🔒 선 안쪽만 예쁘게 칠해져요!' : '🔓 어디든 자유롭게 칠할 수 있어요!'
+      );
+      return next;
+    });
   };
 
   return (
@@ -201,12 +241,17 @@ export const App: React.FC = () => {
         currentTemplate={currentTemplate}
         currentIndex={currentIndex}
         totalCount={templates.length}
+        galleryCount={galleryCount}
         isCompleted={currentSaved?.completed ?? false}
         isMagicPlaying={isMagicPlaying}
         isMuted={isMuted}
         onOpenModal={() => {
           playSoundEffect('pop');
           setIsModalOpen(true);
+        }}
+        onOpenGallery={() => {
+          playSoundEffect('pop');
+          setIsGalleryOpen(true);
         }}
         onPrev={() => {
           playSoundEffect('pop');
@@ -232,6 +277,8 @@ export const App: React.FC = () => {
           activeTool={activeTool}
           activeColor={activeColor}
           activeSizeKey={activeSizeKey}
+          activeStickerEmoji={activeStickerEmoji}
+          isRegionLockOn={isRegionLockOn}
           initialDataUrl={currentSaved?.dataUrl}
           isMagicPlaying={isMagicPlaying}
           onHistoryChange={setUndoCount}
@@ -242,20 +289,21 @@ export const App: React.FC = () => {
           activeTool={activeTool}
           activeColor={activeColor}
           activeSizeKey={activeSizeKey}
+          activeStickerId={activeStickerId}
+          isRegionLockOn={isRegionLockOn}
           canUndo={undoCount > 0}
           undoCount={undoCount}
           onSelectTool={(t) => {
             playSoundEffect('pop');
             setActiveTool(t);
           }}
-          onSelectColor={(c) => {
-            playSoundEffect('pop');
-            handleSelectColor(c);
-          }}
+          onSelectColor={handleSelectColor}
           onSelectSize={(s) => {
             playSoundEffect('pop');
             setActiveSizeKey(s);
           }}
+          onSelectSticker={handleSelectSticker}
+          onToggleRegionLock={handleToggleRegionLock}
           onUndo={() => {
             playSoundEffect('undo');
             canvasRef.current?.undo();
@@ -275,6 +323,18 @@ export const App: React.FC = () => {
           setCurrentIndex(index);
         }}
         onClose={() => setIsModalOpen(false)}
+      />
+
+      <GalleryModal
+        isOpen={isGalleryOpen}
+        templates={templates}
+        savedDrawings={savedDrawings}
+        preloadedThumbs={preloadedThumbs}
+        onEditTemplate={(index) => {
+          setIsMagicPlaying(false);
+          setCurrentIndex(index);
+        }}
+        onClose={() => setIsGalleryOpen(false)}
       />
 
       <ResetConfirmModal

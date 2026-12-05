@@ -6,11 +6,21 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { BRUSH_SIZES, CANVAS_SIZE, MAX_UNDO_STEPS } from '../constants/palette';
+import {
+  BRUSH_SIZES,
+  CANVAS_SIZE,
+  LOCKABLE_BRUSH_TOOLS,
+  MAX_UNDO_STEPS,
+} from '../constants/palette';
 import { BrushSizeKey, TemplateItem, ToolType } from '../types/coloring';
-import { drawStrokeSegment, StrokePoint, StrokeState } from '../utils/drawingEngine';
+import {
+  drawStickerStamp,
+  drawStrokeSegment,
+  StrokePoint,
+  StrokeState,
+} from '../utils/drawingEngine';
 import { exportMergedPng } from '../utils/exportImage';
-import { performFloodFill } from '../utils/floodFill';
+import { buildOutlineRegionMaskCanvas, performFloodFill } from '../utils/floodFill';
 import { playSoundEffect } from '../utils/sound';
 import { MagicOverlay } from './MagicOverlay';
 import { PuppetCanvas } from './PuppetCanvas';
@@ -27,10 +37,19 @@ interface ColoringCanvasProps {
   activeTool: ToolType;
   activeColor: string;
   activeSizeKey: BrushSizeKey;
+  activeStickerEmoji: string;
+  isRegionLockOn: boolean;
   initialDataUrl?: string;
   isMagicPlaying: boolean;
   onHistoryChange: (undoCount: number) => void;
   onAutoSave: (dataUrl: string) => void;
+}
+
+function createOffscreenCanvas(): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = CANVAS_SIZE;
+  c.height = CANVAS_SIZE;
+  return c;
 }
 
 export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasProps>(
@@ -40,6 +59,8 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
       activeTool,
       activeColor,
       activeSizeKey,
+      activeStickerEmoji,
+      isRegionLockOn,
       initialDataUrl,
       isMagicPlaying,
       onHistoryChange,
@@ -50,6 +71,12 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
     const drawingCanvasRef = useRef<HTMLCanvasElement | null>(null);
     const outlineImgRef = useRef<HTMLImageElement | null>(null);
     const outlineDataRef = useRef<ImageData | null>(null);
+
+    // 선 안쪽 잠금(마법 붓)용 재사용 오프스크린 버퍼
+    const strokeBaseCanvasRef = useRef<HTMLCanvasElement | null>(null);
+    const strokeLayerCanvasRef = useRef<HTMLCanvasElement | null>(null);
+    const clippedStrokeCanvasRef = useRef<HTMLCanvasElement | null>(null);
+    const activeRegionMaskRef = useRef<HTMLCanvasElement | null>(null);
 
     const undoStackRef = useRef<ImageData[]>([]);
     const isDrawingRef = useRef(false);
@@ -64,7 +91,7 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
     const [isTemplateLoaded, setIsTemplateLoaded] = useState(false);
 
     const brushRadius =
-      BRUSH_SIZES.find((b) => b.key === activeSizeKey)?.radius ?? 26;
+      BRUSH_SIZES.find((b) => b.key === activeSizeKey)?.radius ?? 11;
 
     const fillWhiteBackground = useCallback((ctx: CanvasRenderingContext2D) => {
       ctx.save();
@@ -102,6 +129,30 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
       onAutoSave(encodeCanvasForStorage(canvas));
     }, [encodeCanvasForStorage, onAutoSave]);
 
+    const compositeMaskedStroke = useCallback((mainCtx: CanvasRenderingContext2D) => {
+      const baseCanvas = strokeBaseCanvasRef.current;
+      const strokeLayer = strokeLayerCanvasRef.current;
+      const clippedCanvas = clippedStrokeCanvasRef.current;
+      const maskCanvas = activeRegionMaskRef.current;
+      if (!baseCanvas || !strokeLayer || !clippedCanvas || !maskCanvas) return;
+
+      const clipCtx = clippedCanvas.getContext('2d');
+      if (!clipCtx) return;
+
+      // 1. 이번 획에서 현재 닫힌 영역(maskCanvas) 내부 픽셀만 추출
+      clipCtx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      clipCtx.globalCompositeOperation = 'source-over';
+      clipCtx.drawImage(strokeLayer, 0, 0);
+      clipCtx.globalCompositeOperation = 'destination-in';
+      clipCtx.drawImage(maskCanvas, 0, 0);
+      clipCtx.globalCompositeOperation = 'source-over';
+
+      // 2. 기존 캔버스 + 클리핑된 획을 본 캔버스에 합성
+      mainCtx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      mainCtx.drawImage(baseCanvas, 0, 0);
+      mainCtx.drawImage(clippedCanvas, 0, 0);
+    }, []);
+
     // 도안 전환 시 캔버스 및 Undo 스택 초기화
     useEffect(() => {
       const canvas = drawingCanvasRef.current;
@@ -113,6 +164,7 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
         activeTemplateIdRef.current = template.id;
         hasHydratedSavedRef.current = false;
         undoStackRef.current = [];
+        activeRegionMaskRef.current = null;
         onHistoryChange(0);
         fillWhiteBackground(ctx);
       }
@@ -129,18 +181,17 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
       }
     }, [template.id, initialDataUrl, fillWhiteBackground, onHistoryChange]);
 
-    // 상단 흑백 도안 로드 및 Flood Fill 경계용 ImageData 캐싱
+    // 상단 흑백 도안 로드 및 Flood Fill / 선 안쪽 잠금 경계용 ImageData 캐싱
     useEffect(() => {
       setIsTemplateLoaded(false);
       outlineDataRef.current = null;
+      activeRegionMaskRef.current = null;
 
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => {
         outlineImgRef.current = img;
-        const offCanvas = document.createElement('canvas');
-        offCanvas.width = CANVAS_SIZE;
-        offCanvas.height = CANVAS_SIZE;
+        const offCanvas = createOffscreenCanvas();
         const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
         if (offCtx) {
           offCtx.fillStyle = '#FFFFFF';
@@ -216,6 +267,7 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
 
       const pt = getCanvasPoint(e);
 
+      // 1. 페인트통(영역 채우기)
       if (activeTool === 'bucket') {
         pushUndoSnapshot();
         const filled = performFloodFill(
@@ -229,17 +281,73 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
           playSoundEffect('fill');
           triggerSave();
         } else {
-          // 변경이 없었으면 방금 넣은 스냅샷 회수
           undoStackRef.current.pop();
           onHistoryChange(undoStackRef.current.length);
         }
         return;
       }
 
+      // 2. 스티커(도장) 찍기
+      if (activeTool === 'sticker') {
+        pushUndoSnapshot();
+        drawStickerStamp(ctx, pt, activeStickerEmoji, activeSizeKey);
+        playSoundEffect('pop');
+        triggerSave();
+        return;
+      }
+
+      // 3. 브러시류 / 지우개 드로잉 시작
       canvas.setPointerCapture(e.pointerId);
       pushUndoSnapshot();
       isDrawingRef.current = true;
       lastPointRef.current = pt;
+
+      // 선 안쪽 잠금(마법 붓) 활성화 여부 판별
+      const shouldLockRegion =
+        isRegionLockOn && LOCKABLE_BRUSH_TOOLS.includes(activeTool);
+
+      if (shouldLockRegion && outlineDataRef.current) {
+        const maskCanvas = buildOutlineRegionMaskCanvas(
+          outlineDataRef.current,
+          pt.x,
+          pt.y
+        );
+        activeRegionMaskRef.current = maskCanvas;
+
+        if (maskCanvas) {
+          if (!strokeBaseCanvasRef.current) {
+            strokeBaseCanvasRef.current = createOffscreenCanvas();
+          }
+          if (!strokeLayerCanvasRef.current) {
+            strokeLayerCanvasRef.current = createOffscreenCanvas();
+          }
+          if (!clippedStrokeCanvasRef.current) {
+            clippedStrokeCanvasRef.current = createOffscreenCanvas();
+          }
+
+          const baseCtx = strokeBaseCanvasRef.current.getContext('2d');
+          const layerCtx = strokeLayerCanvasRef.current.getContext('2d');
+          if (baseCtx && layerCtx) {
+            baseCtx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+            baseCtx.drawImage(canvas, 0, 0);
+            layerCtx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+            drawStrokeSegment(
+              layerCtx,
+              pt,
+              pt,
+              activeTool,
+              activeColor,
+              brushRadius * 2,
+              strokeStateRef.current
+            );
+            compositeMaskedStroke(ctx);
+            return;
+          }
+        }
+      } else {
+        activeRegionMaskRef.current = null;
+      }
 
       drawStrokeSegment(
         ctx,
@@ -261,6 +369,25 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
       if (!ctx) return;
 
       const currentPt = getCanvasPoint(e);
+
+      if (activeRegionMaskRef.current && strokeLayerCanvasRef.current) {
+        const layerCtx = strokeLayerCanvasRef.current.getContext('2d');
+        if (layerCtx) {
+          drawStrokeSegment(
+            layerCtx,
+            lastPointRef.current,
+            currentPt,
+            activeTool,
+            activeColor,
+            brushRadius * 2,
+            strokeStateRef.current
+          );
+          compositeMaskedStroke(ctx);
+          lastPointRef.current = currentPt;
+          return;
+        }
+      }
+
       drawStrokeSegment(
         ctx,
         lastPointRef.current,
@@ -278,6 +405,7 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
       e.preventDefault();
       isDrawingRef.current = false;
       lastPointRef.current = null;
+      activeRegionMaskRef.current = null;
       triggerSave();
     };
 

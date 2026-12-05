@@ -5,10 +5,12 @@ interface TopBarProps {
   currentTemplate: TemplateItem;
   currentIndex: number;
   totalCount: number;
+  galleryCount: number;
   isCompleted: boolean;
   isMagicPlaying: boolean;
   isMuted: boolean;
   onOpenModal: () => void;
+  onOpenGallery: () => void;
   onPrev: () => void;
   onNext: () => void;
   onRequestReset: () => void;
@@ -21,10 +23,12 @@ export const TopBar: React.FC<TopBarProps> = ({
   currentTemplate,
   currentIndex,
   totalCount,
+  galleryCount,
   isCompleted,
   isMagicPlaying,
   isMuted,
   onOpenModal,
+  onOpenGallery,
   onPrev,
   onNext,
   onRequestReset,
@@ -42,7 +46,18 @@ export const TopBar: React.FC<TopBarProps> = ({
           aria-label="도안 고르기"
         >
           <span className="btn-emoji">📖</span>
-          <span>도안 고르기</span>
+          <span>도안</span>
+        </button>
+
+        <button
+          type="button"
+          className="top-btn gallery-open-btn"
+          onClick={onOpenGallery}
+          aria-label="내 작품 갤러리"
+        >
+          <span className="btn-emoji">🖼️</span>
+          <span>내 작품</span>
+          {galleryCount > 0 && <span className="gallery-count-pill">{galleryCount}</span>}
         </button>
 
         <div className="nav-group">
@@ -53,7 +68,6 @@ export const TopBar: React.FC<TopBarProps> = ({
             aria-label="이전 도안"
           >
             <span className="btn-emoji">◀</span>
-            <span className="nav-text">이전</span>
           </button>
 
           <div className="template-title-pill">
@@ -75,7 +89,6 @@ export const TopBar: React.FC<TopBarProps> = ({
             onClick={onNext}
             aria-label="다음 도안"
           >
-            <span className="nav-text">다음</span>
             <span className="btn-emoji">▶</span>
           </button>
         </div>

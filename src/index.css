@@ -113,8 +113,25 @@ body {
   color: #b81d62;
 }
 
+.gallery-open-btn {
+  background: linear-gradient(180deg, #fefce8 0%, #fef08a 100%);
+  border-color: #facc15;
+  color: #854d0e;
+  box-shadow: 0 3px 0 #eab308;
+}
+
+.gallery-count-pill {
+  background: #f59e0b;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
 .nav-btn {
-  min-width: 78px;
+  min-width: 48px;
+  padding: 0 12px;
 }
 
 .template-title-pill {
@@ -300,6 +317,93 @@ body {
   font-size: 16px;
   font-weight: 900;
   color: #831843;
+}
+
+.region-lock-toggle {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  font-size: 13px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.region-lock-toggle.on {
+  background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(168, 85, 247, 0.34);
+}
+
+.region-lock-toggle.off {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+.region-lock-toggle.dimmed {
+  opacity: 0.6;
+}
+
+.lock-emoji {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.sticker-size-preview {
+  line-height: 1;
+  display: inline-block;
+}
+
+/* 스티커 8종 선택 트레이 */
+.sticker-tray-section {
+  justify-content: flex-start;
+}
+
+.sticker-grid-4x2 {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  align-content: center;
+  padding: 4px 2px;
+}
+
+.sticker-pick-btn {
+  min-height: 86px;
+  border-radius: 20px;
+  border: 3px solid #f5d0fe;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #f3e8ff;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.sticker-pick-btn.selected {
+  background: linear-gradient(180deg, #fff5fa 0%, #fbcfe8 100%);
+  border-color: var(--pink-primary);
+  box-shadow: 0 4px 0 #f472b6, 0 0 0 3px #ffe4ef;
+  transform: scale(1.04);
+}
+
+.sticker-pick-emoji {
+  font-size: 40px;
+  line-height: 1.05;
+}
+
+.sticker-pick-label {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-dark);
 }
 
 .active-tool-hint {
@@ -684,6 +788,124 @@ body {
   font-weight: 900;
 }
 
+/* 내 작품 전시관(갤러리) 모달 */
+.gallery-modal-card {
+  width: min(920px, 94vw);
+}
+
+.gallery-thumb-frame {
+  border: 3px solid #fde047;
+  box-shadow: 0 4px 12px rgba(234, 179, 8, 0.2);
+}
+
+.gallery-empty-state {
+  padding: 54px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.gallery-empty-emoji {
+  font-size: 64px;
+  line-height: 1;
+}
+
+.gallery-empty-title {
+  font-size: 22px;
+  font-weight: 900;
+  color: #831843;
+}
+
+.gallery-empty-desc {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.gallery-detail-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  min-height: 0;
+  flex: 1;
+}
+
+.gallery-detail-frame {
+  position: relative;
+  isolation: isolate;
+  width: min(480px, 60dvh, 80vw);
+  aspect-ratio: 1 / 1;
+  background: #ffffff;
+  border-radius: 24px;
+  border: 6px solid #facc15;
+  box-shadow: 0 14px 34px rgba(180, 83, 9, 0.22), 0 0 0 4px #ffffff inset;
+  overflow: hidden;
+}
+
+.gallery-detail-colored,
+.gallery-detail-outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.gallery-detail-outline {
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.gallery-detail-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gallery-action-btn {
+  min-height: 56px;
+  padding: 0 22px;
+  border-radius: 18px;
+  border: 2.5px solid transparent;
+  font-size: 17px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.gallery-back-btn {
+  background: #ffffff;
+  border-color: var(--pink-border);
+  color: var(--text-dark);
+  box-shadow: 0 4px 0 #f3b6d4;
+}
+
+.gallery-magic-btn {
+  background: linear-gradient(135deg, #ff5ca8 0%, #a855f7 55%, #f59e0b 100%);
+  border-color: #ffffff;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(236, 72, 153, 0.42);
+}
+
+.gallery-magic-btn.active {
+  animation: magicPulse 0.6s infinite alternate;
+}
+
+.gallery-edit-btn {
+  background: linear-gradient(180deg, #ecfdf5 0%, #a7f3d0 100%);
+  border-color: #34d399;
+  color: #065f46;
+  box-shadow: 0 4px 0 #10b981;
+}
+
 @keyframes modalPop {
   from {
     transform: scale(0.84);
@@ -1063,44 +1285,71 @@ body {
   .top-bar-right {
     width: 100%;
     justify-content: space-between;
-    gap: 6px;
+    gap: 4px;
   }
 
   .nav-group {
     flex: 1;
+    min-width: 0;
     justify-content: center;
-    gap: 4px;
+    gap: 3px;
   }
 
   .top-btn {
     min-height: 38px;
-    padding: 0 8px;
-    font-size: 12px;
+    padding: 0 7px;
+    font-size: 11.5px;
     border-radius: 11px;
+    gap: 3px;
     white-space: nowrap;
   }
 
+  .btn-emoji {
+    font-size: 16px;
+  }
+
   .nav-btn {
-    min-width: 46px;
+    min-width: 32px;
+    padding: 0 5px;
+  }
+
+  .gallery-count-pill {
+    font-size: 10.5px;
+    padding: 1px 5px;
   }
 
   .template-title-pill {
     min-height: 38px;
-    padding: 0 8px;
-    font-size: 12px;
+    padding: 0 7px;
+    font-size: 11.5px;
     gap: 4px;
-    max-width: 135px;
+    flex: 1;
+    min-width: 0;
+    max-width: 132px;
+    justify-content: center;
+  }
+
+  .crown-icon {
+    display: none;
   }
 
   .template-title-text {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    min-width: 0;
   }
 
   .template-index-badge {
-    font-size: 11px;
-    padding: 2px 6px;
+    font-size: 10.5px;
+    padding: 2px 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .completed-star-badge {
+    font-size: 14px;
+    flex-shrink: 0;
   }
 
   .magic-btn {
@@ -1203,6 +1452,25 @@ body {
 
   .swatch-check {
     font-size: 20px;
+  }
+
+  .sticker-pick-btn {
+    min-height: 64px;
+    border-radius: 14px;
+  }
+
+  .sticker-pick-emoji {
+    font-size: 28px;
+  }
+
+  .sticker-pick-label {
+    font-size: 11px;
+  }
+
+  .gallery-action-btn {
+    min-height: 46px;
+    padding: 0 14px;
+    font-size: 14px;
   }
 
   .template-grid {

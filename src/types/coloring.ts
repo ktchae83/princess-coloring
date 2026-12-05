@@ -9,7 +9,14 @@ export type ToolType =
   | 'glitter'
   | 'rainbow'
   | 'bucket'
+  | 'sticker'
   | 'eraser';
+
+export interface StickerItem {
+  id: string;
+  label: string;
+  emoji: string;
+}
 
 export type BrushSizeKey = 'thin' | 'medium' | 'thick';
 

@@ -1,4 +1,11 @@
-import { BrushSizeKey, CategoryType, ColorSwatch, EffectType, ToolType } from '../types/coloring';
+import {
+  BrushSizeKey,
+  CategoryType,
+  ColorSwatch,
+  EffectType,
+  StickerItem,
+  ToolType,
+} from '../types/coloring';
 
 export const CANVAS_SIZE = 1024;
 export const MAX_UNDO_STEPS = 20;
@@ -73,7 +80,27 @@ export const TOOL_LIST: {
   { id: 'glitter', label: '반짝이', icon: '✨', description: '반짝반짝 별가루 마법봉' },
   { id: 'rainbow', label: '무지개', icon: '🌈', description: '알록달록 무지개빛 붓' },
   { id: 'bucket', label: '페인트통', icon: '🪣', description: '콕 찍으면 한 번에 채워요' },
+  { id: 'sticker', label: '스티커', icon: '👑', description: '콕 찍으면 예쁜 스티커가 짠!' },
   { id: 'eraser', label: '지우개', icon: '🧽', description: '하얗게 지워요' },
+];
+
+export const STICKER_LIST: StickerItem[] = [
+  { id: 'crown', label: '왕관', emoji: '👑' },
+  { id: 'heart', label: '하트', emoji: '💖' },
+  { id: 'gem', label: '보석', emoji: '💎' },
+  { id: 'flower', label: '꽃', emoji: '🌸' },
+  { id: 'butterfly', label: '나비', emoji: '🦋' },
+  { id: 'star', label: '별', emoji: '⭐' },
+  { id: 'ribbon', label: '리본', emoji: '🎀' },
+  { id: 'rainbow', label: '무지개', emoji: '🌈' },
+];
+
+export const LOCKABLE_BRUSH_TOOLS: ToolType[] = [
+  'brush',
+  'crayon',
+  'spray',
+  'glitter',
+  'rainbow',
 ];
 
 export const BRUSH_SIZES: {

@@ -194,3 +194,137 @@ export function performFloodFill(
   drawingCtx.putImageData(drawingImg, 0, 0);
   return true;
 }
+
+/**
+ * '마법 붓(선 안쪽 잠금)'용 닫힌 영역 마스크 캔버스 생성
+ * - 터치 시작 지점이 속한 외곽선 내부 영역만 알파(255)로 채운 오프스크린 캔버스를 반환합니다.
+ * - 외곽선 경계를 1px 확장(dilation)하여 선과 색 사이에 흰 틈이 생기지 않게 합니다.
+ */
+export function buildOutlineRegionMaskCanvas(
+  outlineImageData: ImageData | null,
+  rawX: number,
+  rawY: number
+): HTMLCanvasElement | null {
+  if (!outlineImageData) return null;
+
+  const width = outlineImageData.width;
+  const height = outlineImageData.height;
+  let startX = Math.floor(rawX);
+  let startY = Math.floor(rawY);
+
+  if (startX < 0 || startX >= width || startY < 0 || startY >= height) {
+    return null;
+  }
+
+  const outlineData = outlineImageData.data;
+  let startIdx = startY * width + startX;
+
+  // 검은 외곽선 바로 위를 터치했다면 반경 5px 내 가장 가까운 열린 영역 탐색
+  if (isOutlineWall(outlineData, startIdx)) {
+    let found = false;
+    for (let radius = 1; radius <= 5 && !found; radius++) {
+      for (let dy = -radius; dy <= radius && !found; dy++) {
+        for (let dx = -radius; dx <= radius && !found; dx++) {
+          const nx = startX + dx;
+          const ny = startY + dy;
+          if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+            const candidateIdx = ny * width + nx;
+            if (!isOutlineWall(outlineData, candidateIdx)) {
+              startX = nx;
+              startY = ny;
+              startIdx = candidateIdx;
+              found = true;
+            }
+          }
+        }
+      }
+    }
+    if (!found) return null;
+  }
+
+  const totalPixels = width * height;
+  const visited = new Uint8Array(totalPixels);
+  const stack: number[] = [startIdx];
+
+  const isOpen = (idx: number): boolean => {
+    return !visited[idx] && !isOutlineWall(outlineData, idx);
+  };
+
+  while (stack.length > 0) {
+    const idx = stack.pop()!;
+    const y = Math.floor(idx / width);
+    const x = idx - y * width;
+
+    let leftX = x;
+    while (leftX > 0 && isOpen(y * width + (leftX - 1))) {
+      leftX--;
+    }
+
+    let spanAbove = false;
+    let spanBelow = false;
+
+    for (let curX = leftX; curX < width; curX++) {
+      const curIdx = y * width + curX;
+      if (!isOpen(curIdx)) break;
+
+      visited[curIdx] = 1;
+
+      if (y > 0) {
+        const upIdx = (y - 1) * width + curX;
+        const upOpen = isOpen(upIdx);
+        if (!spanAbove && upOpen) {
+          stack.push(upIdx);
+          spanAbove = true;
+        } else if (spanAbove && !upOpen) {
+          spanAbove = false;
+        }
+      }
+
+      if (y < height - 1) {
+        const downIdx = (y + 1) * width + curX;
+        const downOpen = isOpen(downIdx);
+        if (!spanBelow && downOpen) {
+          stack.push(downIdx);
+          spanBelow = true;
+        } else if (spanBelow && !downOpen) {
+          spanBelow = false;
+        }
+      }
+    }
+  }
+
+  const maskCanvas = document.createElement('canvas');
+  maskCanvas.width = width;
+  maskCanvas.height = height;
+  const maskCtx = maskCanvas.getContext('2d');
+  if (!maskCtx) return null;
+
+  const maskImg = maskCtx.createImageData(width, height);
+  const mData = maskImg.data;
+
+  // 영역 내부 및 1px 경계 확장 픽셀에 알파 255 채우기
+  for (let y = 0; y < height; y++) {
+    const rowOffset = y * width;
+    for (let x = 0; x < width; x++) {
+      const idx = rowOffset + x;
+      let inside = visited[idx] === 1;
+      if (!inside && x > 0 && x < width - 1 && y > 0 && y < height - 1) {
+        inside =
+          visited[idx - 1] === 1 ||
+          visited[idx + 1] === 1 ||
+          visited[idx - width] === 1 ||
+          visited[idx + width] === 1;
+      }
+      if (inside) {
+        const offset = idx * 4;
+        mData[offset] = 255;
+        mData[offset + 1] = 255;
+        mData[offset + 2] = 255;
+        mData[offset + 3] = 255;
+      }
+    }
+  }
+
+  maskCtx.putImageData(maskImg, 0, 0);
+  return maskCanvas;
+}
