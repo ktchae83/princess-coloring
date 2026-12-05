@@ -87,12 +87,20 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
       onHistoryChange(undoStackRef.current.length);
     }, [onHistoryChange]);
 
+    const encodeCanvasForStorage = useCallback((canvas: HTMLCanvasElement): string => {
+      const webp = canvas.toDataURL('image/webp', 0.88);
+      if (webp.startsWith('data:image/webp')) {
+        return webp;
+      }
+      return canvas.toDataURL('image/png');
+    }, []);
+
     const triggerSave = useCallback(() => {
       const canvas = drawingCanvasRef.current;
       if (!canvas) return;
       hasHydratedSavedRef.current = true;
-      onAutoSave(canvas.toDataURL('image/png'));
-    }, [onAutoSave]);
+      onAutoSave(encodeCanvasForStorage(canvas));
+    }, [encodeCanvasForStorage, onAutoSave]);
 
     // 도안 전환 시 캔버스 및 Undo 스택 초기화
     useEffect(() => {
@@ -175,10 +183,17 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
         },
         getDataUrl: () => {
           const canvas = drawingCanvasRef.current;
-          return canvas ? canvas.toDataURL('image/png') : '';
+          return canvas ? encodeCanvasForStorage(canvas) : '';
         },
       }),
-      [fillWhiteBackground, onHistoryChange, pushUndoSnapshot, template.title, triggerSave]
+      [
+        encodeCanvasForStorage,
+        fillWhiteBackground,
+        onHistoryChange,
+        pushUndoSnapshot,
+        template.title,
+        triggerSave,
+      ]
     );
 
     const getCanvasPoint = (e: React.PointerEvent<HTMLCanvasElement>): StrokePoint => {

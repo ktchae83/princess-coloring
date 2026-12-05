@@ -1,16 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ColoringCanvas, ColoringCanvasHandle } from './components/ColoringCanvas';
+import { ResetConfirmModal } from './components/ResetConfirmModal';
 import { TemplateModal } from './components/TemplateModal';
 import { ToolPanel } from './components/ToolPanel';
 import { TopBar } from './components/TopBar';
-import { PALETTE_32 } from './constants/palette';
+import { PALETTE_PAGES } from './constants/palette';
 import { BrushSizeKey, SavedDrawing, TemplateItem, ToolType } from './types/coloring';
 import {
-  deleteDrawingFromDB,
+  deleteDrawingFromStorage,
   loadAllDrawingsMap,
-  saveDrawingToDB,
+  saveDrawingToStorage,
 } from './utils/storage';
 import { playSoundEffect, setSoundMuted } from './utils/sound';
+import { preloadTemplates } from './utils/templatePreloader';
 
 const FALLBACK_TEMPLATES: TemplateItem[] = [
   {
@@ -48,16 +50,18 @@ export const App: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState<number>(0);
 
   const [activeTool, setActiveTool] = useState<ToolType>('brush');
-  const [activeColor, setActiveColor] = useState<string>(PALETTE_32[2].hex); // 프린세스 핑크
+  const [activeColor, setActiveColor] = useState<string>(PALETTE_PAGES[0].colors[0].hex); // 프린세스 핑크
   const [activeSizeKey, setActiveSizeKey] = useState<BrushSizeKey>('thin');
 
   const [undoCount, setUndoCount] = useState<number>(0);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [isResetModalOpen, setIsResetModalOpen] = useState<boolean>(false);
   const [isMagicPlaying, setIsMagicPlaying] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const [savedDrawings, setSavedDrawings] = useState<Record<string, SavedDrawing>>({});
+  const [preloadedThumbs, setPreloadedThumbs] = useState<Record<string, string>>({});
 
   const canvasRef = useRef<ColoringCanvasHandle | null>(null);
   const magicTimerRef = useRef<number | null>(null);
@@ -71,7 +75,7 @@ export const App: React.FC = () => {
     }, 2200);
   }, []);
 
-  // templates.json 메타데이터 및 IndexedDB 저장 목록 초기 로드 (항상 최신 목록을 받도록 캐시 우회)
+  // templates.json 메타데이터 및 localStorage 저장 목록 초기 로드
   useEffect(() => {
     fetch(`./templates/templates.json?t=${Date.now()}`, { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : FALLBACK_TEMPLATES))
@@ -89,6 +93,16 @@ export const App: React.FC = () => {
     });
   }, []);
 
+  // 도안 목록 로드 즉시 백그라운드 썸네일 프리로딩 (모달 오픈 시 빈칸 지연 방지)
+  useEffect(() => {
+    if (templates.length === 0) return;
+    preloadTemplates(templates, (templateId, thumbUrl) => {
+      setPreloadedThumbs((prev) =>
+        prev[templateId] === thumbUrl ? prev : { ...prev, [templateId]: thumbUrl }
+      );
+    });
+  }, [templates]);
+
   const currentTemplate = templates[currentIndex] || templates[0];
   const currentSaved = savedDrawings[currentTemplate.id];
 
@@ -102,28 +116,12 @@ export const App: React.FC = () => {
           updatedAt: Date.now(),
           completed: prev[tplId]?.completed ?? false,
         };
-        saveDrawingToDB(record);
+        void saveDrawingToStorage(record);
         return { ...prev, [tplId]: record };
       });
     },
     [currentTemplate.id]
   );
-
-  const handleManualSave = () => {
-    const dataUrl = canvasRef.current?.getDataUrl();
-    if (!dataUrl) return;
-    const tplId = currentTemplate.id;
-    const record: SavedDrawing = {
-      templateId: tplId,
-      dataUrl,
-      updatedAt: Date.now(),
-      completed: savedDrawings[tplId]?.completed ?? false,
-    };
-    saveDrawingToDB(record);
-    setSavedDrawings((prev) => ({ ...prev, [tplId]: record }));
-    playSoundEffect('save');
-    showToast('💾 공주님 그림이 안전하게 저장되었어요!');
-  };
 
   const handleCapture = async () => {
     await canvasRef.current?.exportImage();
@@ -140,7 +138,7 @@ export const App: React.FC = () => {
       updatedAt: Date.now(),
       completed: true,
     };
-    saveDrawingToDB(record);
+    void saveDrawingToStorage(record);
     setSavedDrawings((prev) => ({ ...prev, [tplId]: record }));
     playSoundEffect('magic');
 
@@ -165,18 +163,19 @@ export const App: React.FC = () => {
     });
   };
 
-  const handleResetCanvas = () => {
+  const handleConfirmReset = () => {
+    setIsResetModalOpen(false);
     setIsMagicPlaying(false);
     canvasRef.current?.resetCanvas();
     const tplId = currentTemplate.id;
-    deleteDrawingFromDB(tplId);
+    void deleteDrawingFromStorage(tplId);
     setSavedDrawings((prev) => {
       const copy = { ...prev };
       delete copy[tplId];
       return copy;
     });
     playSoundEffect('undo');
-    showToast('🔄 새 도화지로 깨끗하게 초기화했어요!');
+    showToast('✨ 새 도화지로 깨끗하게 지웠어요!');
   };
 
   const handlePrevTemplate = () => {
@@ -217,8 +216,10 @@ export const App: React.FC = () => {
           playSoundEffect('pop');
           handleNextTemplate();
         }}
-        onManualSave={handleManualSave}
-        onResetCanvas={handleResetCanvas}
+        onRequestReset={() => {
+          playSoundEffect('pop');
+          setIsResetModalOpen(true);
+        }}
         onCapture={handleCapture}
         onTriggerMagic={handleTriggerMagic}
         onToggleMute={handleToggleMute}
@@ -259,7 +260,6 @@ export const App: React.FC = () => {
             playSoundEffect('undo');
             canvasRef.current?.undo();
           }}
-          onResetCanvas={handleResetCanvas}
         />
       </div>
 
@@ -268,11 +268,22 @@ export const App: React.FC = () => {
         templates={templates}
         currentTemplateId={currentTemplate.id}
         savedDrawings={savedDrawings}
+        preloadedThumbs={preloadedThumbs}
         onSelectTemplate={(index) => {
+          playSoundEffect('pop');
           setIsMagicPlaying(false);
           setCurrentIndex(index);
         }}
         onClose={() => setIsModalOpen(false)}
+      />
+
+      <ResetConfirmModal
+        isOpen={isResetModalOpen}
+        onConfirm={handleConfirmReset}
+        onCancel={() => {
+          playSoundEffect('pop');
+          setIsResetModalOpen(false);
+        }}
       />
 
       {toastMessage && (

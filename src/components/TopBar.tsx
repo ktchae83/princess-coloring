@@ -11,8 +11,7 @@ interface TopBarProps {
   onOpenModal: () => void;
   onPrev: () => void;
   onNext: () => void;
-  onManualSave: () => void;
-  onResetCanvas: () => void;
+  onRequestReset: () => void;
   onCapture: () => void;
   onTriggerMagic: () => void;
   onToggleMute: () => void;
@@ -28,8 +27,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenModal,
   onPrev,
   onNext,
-  onManualSave,
-  onResetCanvas,
+  onRequestReset,
   onCapture,
   onTriggerMagic,
   onToggleMute,
@@ -54,7 +52,8 @@ export const TopBar: React.FC<TopBarProps> = ({
             onClick={onPrev}
             aria-label="이전 도안"
           >
-            ◀ 이전
+            <span className="btn-emoji">◀</span>
+            <span className="nav-text">이전</span>
           </button>
 
           <div className="template-title-pill">
@@ -76,7 +75,8 @@ export const TopBar: React.FC<TopBarProps> = ({
             onClick={onNext}
             aria-label="다음 도안"
           >
-            다음 ▶
+            <span className="nav-text">다음</span>
+            <span className="btn-emoji">▶</span>
           </button>
         </div>
       </div>
@@ -94,21 +94,12 @@ export const TopBar: React.FC<TopBarProps> = ({
 
         <button
           type="button"
-          className="top-btn save-btn"
-          onClick={onManualSave}
-          aria-label="그림 저장하기"
-        >
-          <span className="btn-emoji">💾</span>
-          <span>저장</span>
-        </button>
-
-        <button
-          type="button"
           className="top-btn top-reset-btn"
-          onClick={onResetCanvas}
-          aria-label="그림 초기화하기"
+          onClick={onRequestReset}
+          aria-label="초기화"
+          title="처음부터 다시 칠하기"
         >
-          <span className="btn-emoji">🔄</span>
+          <span className="btn-emoji">🗑️</span>
           <span>초기화</span>
         </button>
 
@@ -116,10 +107,11 @@ export const TopBar: React.FC<TopBarProps> = ({
           type="button"
           className="top-btn capture-btn"
           onClick={onCapture}
-          aria-label="사진으로 저장하기"
+          aria-label="사진 저장"
+          title="사진으로 저장하기"
         >
           <span className="btn-emoji">📸</span>
-          <span>캡쳐</span>
+          <span>사진 저장</span>
         </button>
 
         <button

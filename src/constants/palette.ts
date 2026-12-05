@@ -3,47 +3,63 @@ import { BrushSizeKey, CategoryType, ColorSwatch, EffectType, ToolType } from '.
 export const CANVAS_SIZE = 1024;
 export const MAX_UNDO_STEPS = 20;
 
-export const PALETTE_32: ColorSwatch[] = [
-  // 1행: 공주 드레스 핑크 · 로즈 · 레드 계열 (8색)
-  { name: '베이비 핑크', hex: '#FFD6E8' },
-  { name: '벚꽃 핑크', hex: '#FFB3D9' },
-  { name: '프린세스 핑크', hex: '#FF80BF' },
-  { name: '핫 핑크', hex: '#FF3E9D' },
-  { name: '로즈 핑크', hex: '#F45B84' },
-  { name: '코랄 핑크', hex: '#FF7F7F' },
-  { name: '체리 레드', hex: '#FF3B5C' },
-  { name: '루비 레드', hex: '#D91E48' },
+export interface PalettePage {
+  id: string;
+  icon: string;
+  label: string;
+  colors: ColorSwatch[];
+}
 
-  // 2행: 라벤더 · 퍼플 · 골드 · 옐로우 계열 (8색)
-  { name: '소프트 라벤더', hex: '#E9D5FF' },
-  { name: '라일락 퍼플', hex: '#C084FC' },
-  { name: '오키드 퍼플', hex: '#A855F7' },
-  { name: '로열 바이올렛', hex: '#7E22CE' },
-  { name: '크림 옐로우', hex: '#FEF08A' },
-  { name: '레몬 옐로우', hex: '#FDE047' },
-  { name: '티아라 골드', hex: '#FACC15' },
-  { name: '로열 골드', hex: '#EAB308' },
-
-  // 3행: 스카이블루 · 민트 · 그린 계열 (8색)
-  { name: '아이스 블루', hex: '#E0F2FE' },
-  { name: '스카이 블루', hex: '#7DD3FC' },
-  { name: '크리스탈 블루', hex: '#38BDF8' },
-  { name: '로열 블루', hex: '#2563EB' },
-  { name: '파스텔 민트', hex: '#A7F3D0' },
-  { name: '티파니 민트', hex: '#34D399' },
-  { name: '애플 그린', hex: '#4ADE80' },
-  { name: '에메랄드 그린', hex: '#10B981' },
-
-  // 4행: 피치 · 오렌지 · 피부 · 헤어 · 기본 계열 (8색)
-  { name: '뽀얀 살구', hex: '#FFE4C4' },
-  { name: '피치 오렌지', hex: '#FDBA74' },
-  { name: '만다린 오렌지', hex: '#FB923C' },
-  { name: '선셋 코랄', hex: '#F97316' },
-  { name: '허니 브라운', hex: '#D97706' },
-  { name: '초콜릿 브라운', hex: '#78350F' },
-  { name: '실버 그레이', hex: '#94A3B8' },
-  { name: '순백 화이트', hex: '#FFFFFF' },
+export const PALETTE_PAGES: PalettePage[] = [
+  {
+    id: 'popular',
+    icon: '🌈',
+    label: '인기색',
+    colors: [
+      { name: '프린세스 핑크', hex: '#FF80BF' },
+      { name: '핫 핑크', hex: '#FF3E9D' },
+      { name: '체리 레드', hex: '#FF3B5C' },
+      { name: '선셋 코랄', hex: '#F97316' },
+      { name: '티아라 골드', hex: '#FACC15' },
+      { name: '레몬 옐로우', hex: '#FDE047' },
+      { name: '애플 그린', hex: '#4ADE80' },
+      { name: '티파니 민트', hex: '#34D399' },
+      { name: '스카이 블루', hex: '#7DD3FC' },
+      { name: '로열 블루', hex: '#2563EB' },
+      { name: '오키드 퍼플', hex: '#A855F7' },
+      { name: '라일락 퍼플', hex: '#C084FC' },
+      { name: '뽀얀 살구', hex: '#FFE4C4' },
+      { name: '허니 브라운', hex: '#D97706' },
+      { name: '초콜릿 브라운', hex: '#78350F' },
+      { name: '순백 화이트', hex: '#FFFFFF' },
+    ],
+  },
+  {
+    id: 'pastel',
+    icon: '🍬',
+    label: '파스텔',
+    colors: [
+      { name: '베이비 핑크', hex: '#FFD6E8' },
+      { name: '벚꽃 핑크', hex: '#FFB3D9' },
+      { name: '로즈 핑크', hex: '#F45B84' },
+      { name: '루비 레드', hex: '#D91E48' },
+      { name: '코랄 핑크', hex: '#FF7F7F' },
+      { name: '피치 오렌지', hex: '#FDBA74' },
+      { name: '만다린 오렌지', hex: '#FB923C' },
+      { name: '크림 옐로우', hex: '#FEF08A' },
+      { name: '로열 골드', hex: '#EAB308' },
+      { name: '파스텔 민트', hex: '#A7F3D0' },
+      { name: '에메랄드 그린', hex: '#10B981' },
+      { name: '아이스 블루', hex: '#E0F2FE' },
+      { name: '크리스탈 블루', hex: '#38BDF8' },
+      { name: '소프트 라벤더', hex: '#E9D5FF' },
+      { name: '로열 바이올렛', hex: '#7E22CE' },
+      { name: '실버 그레이', hex: '#94A3B8' },
+    ],
+  },
 ];
+
+export const PALETTE_32: ColorSwatch[] = PALETTE_PAGES.flatMap((p) => p.colors);
 
 export const TOOL_LIST: {
   id: ToolType;
@@ -66,9 +82,9 @@ export const BRUSH_SIZES: {
   radius: number;
   previewPx: number;
 }[] = [
-  { key: 'thin', label: '가늘게', radius: 5, previewPx: 8 },
-  { key: 'medium', label: '보통', radius: 11, previewPx: 14 },
-  { key: 'thick', label: '굵게', radius: 22, previewPx: 22 },
+  { key: 'thin', label: '가늘게', radius: 5, previewPx: 10 },
+  { key: 'medium', label: '보통', radius: 11, previewPx: 18 },
+  { key: 'thick', label: '굵게', radius: 22, previewPx: 26 },
 ];
 
 export const CATEGORIES: {

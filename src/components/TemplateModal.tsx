@@ -7,6 +7,7 @@ interface TemplateModalProps {
   templates: TemplateItem[];
   currentTemplateId: string;
   savedDrawings: Record<string, SavedDrawing>;
+  preloadedThumbs: Record<string, string>;
   onSelectTemplate: (index: number) => void;
   onClose: () => void;
 }
@@ -16,6 +17,7 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
   templates,
   currentTemplateId,
   savedDrawings,
+  preloadedThumbs,
   onSelectTemplate,
   onClose,
 }) => {
@@ -65,13 +67,14 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
           })}
         </div>
 
-        {/* 도안 썸네일 그리드 */}
+        {/* 도안 썸네일 그리드 (프리로드된 경량 썸네일로 즉시 표시) */}
         <div className="template-grid">
           {filteredTemplates.map(({ tpl, index }) => {
             const saved = savedDrawings[tpl.id];
             const isCurrent = tpl.id === currentTemplateId;
             const isCompleted = saved?.completed ?? false;
             const effectMeta = EFFECT_LABELS[tpl.effect];
+            const thumbSrc = preloadedThumbs[tpl.id] || tpl.image;
 
             return (
               <button
@@ -84,17 +87,18 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
                 }}
               >
                 <div className="template-thumb-box">
-                  {/* 저장된 색칠 레이어가 있으면 아래에 깔아 미리보기로 보여줌 */}
                   {saved?.dataUrl && (
                     <img
                       src={saved.dataUrl}
                       alt=""
+                      decoding="sync"
                       className="thumb-colored-layer"
                     />
                   )}
                   <img
-                    src={tpl.image}
+                    src={thumbSrc}
                     alt={tpl.title}
+                    decoding="sync"
                     className="thumb-outline-layer"
                   />
 
