@@ -50,10 +50,15 @@ export function performFloodFill(
   rawY: number,
   fillColorHex: string
 ): boolean {
+  // 외곽선 경계 데이터가 준비되지 않았으면 그림 전체가 칠해지지 않도록 안전 차단
+  if (!outlineImageData) {
+    return false;
+  }
+
   const width = drawingCtx.canvas.width;
   const height = drawingCtx.canvas.height;
-  let startX = Math.floor(rawX);
-  let startY = Math.floor(rawY);
+  const startX = Math.floor(rawX);
+  const startY = Math.floor(rawY);
 
   if (startX < 0 || startX >= width || startY < 0 || startY >= height) {
     return false;
@@ -61,30 +66,12 @@ export function performFloodFill(
 
   const drawingImg = drawingCtx.getImageData(0, 0, width, height);
   const drawData = drawingImg.data;
-  const outlineData = outlineImageData ? outlineImageData.data : null;
+  const outlineData = outlineImageData.data;
 
-  // 만약 아이가 검은 외곽선 바로 위를 터치했다면 반경 4px 내의 가장 가까운 빈 영역을 찾음
-  let startIdx = startY * width + startX;
-  if (outlineData && isOutlineWall(outlineData, startIdx)) {
-    let found = false;
-    for (let radius = 1; radius <= 4 && !found; radius++) {
-      for (let dy = -radius; dy <= radius && !found; dy++) {
-        for (let dx = -radius; dx <= radius && !found; dx++) {
-          const nx = startX + dx;
-          const ny = startY + dy;
-          if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
-            const candidateIdx = ny * width + nx;
-            if (!isOutlineWall(outlineData, candidateIdx)) {
-              startX = nx;
-              startY = ny;
-              startIdx = candidateIdx;
-              found = true;
-            }
-          }
-        }
-      }
-    }
-    if (!found) return false;
+  // 검은 외곽선 위를 직접 탭한 경우 바깥 배경으로 튀지 않도록 채우지 않음
+  const startIdx = startY * width + startX;
+  if (isOutlineWall(outlineData, startIdx)) {
+    return false;
   }
 
   const [fillR, fillG, fillB, fillA] = hexToRgba(fillColorHex);
@@ -108,7 +95,7 @@ export function performFloodFill(
 
   const canFill = (idx: number): boolean => {
     if (visited[idx]) return false;
-    if (outlineData && isOutlineWall(outlineData, idx)) return false;
+    if (isOutlineWall(outlineData, idx)) return false;
     return isColorSimilar(drawData, idx, targetR, targetG, targetB);
   };
 

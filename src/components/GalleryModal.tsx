@@ -66,7 +66,6 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
     previewDrawCanvasRef.current = drawCanvas;
 
     const outlineImg = new Image();
-    outlineImg.crossOrigin = 'anonymous';
     outlineImg.src = selectedEntry.template.image;
     previewOutlineImgRef.current = outlineImg;
   }, [selectedEntry]);

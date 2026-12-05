@@ -21,7 +21,6 @@ export function preloadTemplates(
     if (loadedImages.has(tpl.id)) return;
 
     const img = new Image();
-    img.crossOrigin = 'anonymous';
     img.decoding = 'async';
     loadedImages.set(tpl.id, img);
 

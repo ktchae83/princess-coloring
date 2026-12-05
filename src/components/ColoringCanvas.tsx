@@ -181,28 +181,35 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
       }
     }, [template.id, initialDataUrl, fillWhiteBackground, onHistoryChange]);
 
-    // 상단 흑백 도안 로드 및 Flood Fill / 선 안쪽 잠금 경계용 ImageData 캐싱
+    const extractOutlineData = useCallback((img: HTMLImageElement) => {
+      if (!img.complete || img.naturalWidth === 0) return;
+      try {
+        const offCanvas = createOffscreenCanvas();
+        const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+        if (!offCtx) return;
+
+        offCtx.fillStyle = '#FFFFFF';
+        offCtx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        offCtx.drawImage(img, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        outlineDataRef.current = offCtx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        outlineImgRef.current = img;
+        setIsTemplateLoaded(true);
+      } catch (err) {
+        console.warn('외곽선 경계 데이터 추출 오류:', err);
+      }
+    }, []);
+
+    // 상단 흑백 도안 전환 시 상태 초기화 및 이미 캐시 완료된 DOM 이미지 즉시 추출
     useEffect(() => {
       setIsTemplateLoaded(false);
       outlineDataRef.current = null;
       activeRegionMaskRef.current = null;
 
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        outlineImgRef.current = img;
-        const offCanvas = createOffscreenCanvas();
-        const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
-        if (offCtx) {
-          offCtx.fillStyle = '#FFFFFF';
-          offCtx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-          offCtx.drawImage(img, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
-          outlineDataRef.current = offCtx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-        }
-        setIsTemplateLoaded(true);
-      };
-      img.src = template.image;
-    }, [template.image]);
+      const domImg = outlineImgRef.current;
+      if (domImg && domImg.complete && domImg.naturalWidth > 0) {
+        extractOutlineData(domImg);
+      }
+    }, [template.image, extractOutlineData]);
 
     useImperativeHandle(
       ref,
@@ -269,6 +276,11 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
 
       // 1. 페인트통(영역 채우기)
       if (activeTool === 'bucket') {
+        if (!outlineDataRef.current && outlineImgRef.current) {
+          extractOutlineData(outlineImgRef.current);
+        }
+        if (!outlineDataRef.current) return;
+
         pushUndoSnapshot();
         const filled = performFloodFill(
           ctx,
@@ -305,6 +317,10 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
       // 선 안쪽 잠금(마법 붓) 활성화 여부 판별
       const shouldLockRegion =
         isRegionLockOn && LOCKABLE_BRUSH_TOOLS.includes(activeTool);
+
+      if (shouldLockRegion && !outlineDataRef.current && outlineImgRef.current) {
+        extractOutlineData(outlineImgRef.current);
+      }
 
       if (shouldLockRegion && outlineDataRef.current) {
         const maskCanvas = buildOutlineRegionMaskCanvas(
@@ -426,10 +442,13 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
 
           {/* 상단 레이어: 흑백 외곽선 도안 PNG (mix-blend-mode: multiply) */}
           <img
+            key={template.image}
+            ref={outlineImgRef}
             src={template.image}
             alt={template.title}
             className="outline-image-layer"
             draggable={false}
+            onLoad={(e) => extractOutlineData(e.currentTarget)}
           />
 
           {/* 관절 애니메이션 레이어: 그림 전체가 아닌 팔·다리·꼬리 부위만 움직임 */}
