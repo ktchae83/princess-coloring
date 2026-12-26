@@ -13,40 +13,105 @@ import {
 } from '../src/constants/palette';
 import type { TemplateItem } from '../src/types/coloring';
 
+// 모든 기대값은 spec.md 본문에서 파싱하므로, spec.md와 구현 중 어느 쪽이 어긋나도 실패한다.
 const ROOT_DIR = path.resolve(process.cwd());
+const readText = (rel: string) => fs.readFileSync(path.join(ROOT_DIR, rel), 'utf-8');
+const SPEC = readText('spec.md');
+
+function specLine(marker: string): string {
+  const line = SPEC.split('\n').find((l) => l.includes(marker));
+  if (!line) throw new Error(`spec.md에서 계약 항목을 찾지 못했습니다: ${marker}`);
+  return line;
+}
+
+function mustMatch(text: string, pattern: RegExp, label: string): RegExpMatchArray {
+  const match = text.match(pattern);
+  if (!match) throw new Error(`spec.md에서 계약 항목을 찾지 못했습니다: ${label}`);
+  return match;
+}
+
+function backtickItems(text: string): string[] {
+  return [...text.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+}
+
+function parenItems(line: string): string[] {
+  const inner = mustMatch(line, /\(((?:`[^`]+`(?:,\s*)?)+)\)/, line)[1];
+  return backtickItems(inner);
+}
 
 test.describe('spec.md 불변 계약 검증', () => {
   test('spec.md가 존재하고 수정 금지 원칙을 명시한다', () => {
-    const specPath = path.join(ROOT_DIR, 'spec.md');
-    expect(fs.existsSync(specPath)).toBe(true);
-    const specText = fs.readFileSync(specPath, 'utf-8');
-    expect(specText).toContain('Single Source of Truth');
-    expect(specText).toContain('절대로 수정하지 않습니다');
+    expect(SPEC).toContain('Single Source of Truth');
+    expect(SPEC).toContain('절대로 수정하지 않습니다');
   });
 
-  test('팔레트 36색, 도구 8종, 스티커 8종, 캔버스/Undo 상수가 spec.md 계약과 일치한다', () => {
-    expect(CANVAS_SIZE).toBe(1024);
-    expect(MAX_UNDO_STEPS).toBe(20);
-    expect(PALETTE_36).toHaveLength(36);
-    expect(TOOL_LIST).toHaveLength(8);
-    expect(STICKER_LIST).toHaveLength(8);
-    expect(BRUSH_SIZES).toHaveLength(3);
-    expect(LOCKABLE_BRUSH_TOOLS).toHaveLength(5);
-    expect(CATEGORIES.map((c) => c.id)).toEqual(['all', 'classic', 'nature', 'fantasy', 'animal']);
+  test('캔버스 크기·Undo 단계·팔레트 색 수가 spec.md 3.2절과 일치한다', () => {
+    const [, canvasSize] = mustMatch(SPEC, /`CANVAS_SIZE = (\d+)`/, 'CANVAS_SIZE');
+    const [, undoSteps] = mustMatch(SPEC, /`MAX_UNDO_STEPS = (\d+)`/, 'MAX_UNDO_STEPS');
+    const [, paletteCount] = mustMatch(SPEC, /`PALETTE_36` \*\*(\d+)색/, 'PALETTE_36');
+
+    expect(CANVAS_SIZE).toBe(Number(canvasSize));
+    expect(MAX_UNDO_STEPS).toBe(Number(undoSteps));
+    expect(PALETTE_36).toHaveLength(Number(paletteCount));
+    expect(new Set(PALETTE_36.map((c) => c.hex.toUpperCase())).size).toBe(PALETTE_36.length);
   });
 
-  test('public/templates/templates.json이 20개 도안(4개 카테고리×5개)과 실제 이미지 파일을 유지한다', () => {
-    const templatesPath = path.join(ROOT_DIR, 'public/templates/templates.json');
-    const templates = JSON.parse(fs.readFileSync(templatesPath, 'utf-8')) as TemplateItem[];
+  test('도구·선 안쪽 잠금·스티커·붓 굵기 구성이 spec.md 3.2절과 일치한다', () => {
+    const toolLine = specLine('`TOOL_LIST`');
+    const toolCount = Number(mustMatch(toolLine, /\*\*(\d+)종\*\*/, 'TOOL_LIST 개수')[1]);
+    expect(TOOL_LIST).toHaveLength(toolCount);
+    expect(TOOL_LIST.map((t) => t.id)).toEqual(parenItems(toolLine));
 
-    expect(templates).toHaveLength(20);
+    const lockLine = specLine('`LOCKABLE_BRUSH_TOOLS`');
+    const lockCount = Number(mustMatch(lockLine, /`LOCKABLE_BRUSH_TOOLS` (\d+)종/, '잠금 도구 개수')[1]);
+    const lockTools = backtickItems(lockLine.split('`LOCKABLE_BRUSH_TOOLS`')[1]);
+    expect(LOCKABLE_BRUSH_TOOLS).toHaveLength(lockCount);
+    expect(LOCKABLE_BRUSH_TOOLS).toEqual(lockTools);
+
+    const [, lockDefault] = mustMatch(lockLine, /기본값은 `(true|false)`/, '선 안쪽 잠금 기본값');
+    expect(readText('src/App.tsx')).toContain(
+      `const [isRegionLockOn, setIsRegionLockOn] = useState<boolean>(${lockDefault});`
+    );
+
+    const stickerLine = specLine('`STICKER_LIST`');
+    expect(STICKER_LIST).toHaveLength(Number(mustMatch(stickerLine, /\*\*(\d+)종\*\*/, 'STICKER_LIST')[1]));
+
+    const brushLine = specLine('`BRUSH_SIZES`');
+    expect(BRUSH_SIZES).toHaveLength(Number(mustMatch(brushLine, /\*\*(\d+)단계\*\*/, 'BRUSH_SIZES')[1]));
+    expect(BRUSH_SIZES.map((b) => b.key)).toEqual(parenItems(brushLine));
+  });
+
+  test('카테고리 구성과 templates.json 도안 수·카테고리별 분포·이미지 파일이 spec.md 3.1절과 일치한다', () => {
+    const categoryLine = specLine('세부 카테고리(');
+    const [, allId] = mustMatch(categoryLine, /`([a-z]+)`\(전체\)/, '전체 카테고리');
+    const subCategories = parenItems(categoryLine.split('세부 카테고리')[1]);
+    const perCategory = Number(mustMatch(categoryLine, /카테고리당 (\d+)개/, '카테고리당 도안 수')[1]);
+    expect(CATEGORIES.map((c) => c.id)).toEqual([allId, ...subCategories]);
+
+    const totalTemplates = Number(mustMatch(SPEC, /총 \*\*(\d+)개 도안\*\*/, '총 도안 수')[1]);
+    const templates = JSON.parse(readText('public/templates/templates.json')) as TemplateItem[];
+    expect(templates).toHaveLength(totalTemplates);
+    expect(new Set(templates.map((t) => t.id)).size).toBe(templates.length);
+
     const counts: Record<string, number> = {};
     for (const item of templates) {
       counts[item.category] = (counts[item.category] ?? 0) + 1;
       const relImage = item.image.replace(/^\.\//, '');
-      const fullImagePath = path.join(ROOT_DIR, 'public', relImage);
-      expect(fs.existsSync(fullImagePath), `Missing template image: ${relImage}`).toBe(true);
+      expect(fs.existsSync(path.join(ROOT_DIR, 'public', relImage)), `도안 이미지 누락: ${relImage}`).toBe(
+        true
+      );
     }
-    expect(counts).toEqual({ classic: 5, nature: 5, fantasy: 5, animal: 5 });
+    expect(counts).toEqual(Object.fromEntries(subCategories.map((c) => [c, perCategory])));
+  });
+
+  test('templates.json 로드 실패 시 대체 도안 개수가 spec.md와 일치한다', () => {
+    const [, fallbackCount] = mustMatch(SPEC, /`FALLBACK_TEMPLATES`\((\d+)개\)/, 'FALLBACK_TEMPLATES');
+    const appSource = readText('src/App.tsx');
+    const fallbackBlock = mustMatch(
+      appSource,
+      /const FALLBACK_TEMPLATES: TemplateItem\[\] = \[([\s\S]*?)\n\];/,
+      'App.tsx FALLBACK_TEMPLATES'
+    )[1];
+    expect([...fallbackBlock.matchAll(/\bid: '/g)]).toHaveLength(Number(fallbackCount));
   });
 });
