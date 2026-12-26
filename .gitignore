@@ -32,3 +32,9 @@ lerna-debug.log*
 *.local
 .env
 .env.*
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
