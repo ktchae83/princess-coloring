@@ -1,0 +1,84 @@
+# `princess-coloring` 시스템 기준 명세서 (`spec.md`)
+
+> **[최우선 기준 문서 / 수정 금지 원칙]**
+> - 이 파일(`spec.md`)은 `princess-coloring` 프로젝트의 **가장 중요한 기준 명세(Single Source of Truth)**입니다.
+> - 향후 이 프로젝트를 수정·확장·리팩터링할 때는 **반드시 이 문서를 먼저 참조**하여 기존 아키텍처, 도안/팔레트/도구 계약, 자동 저장 정책, CI/CD 품질 게이트를 준수해야 합니다.
+> - **사용자의 명시적인 수정 요청이 없는 한, 이 파일(`spec.md`)은 절대로 수정하지 않습니다.**
+
+---
+
+## 1. 프로젝트 개요 및 기술 스택
+
+- **프로젝트명:** `princess-coloring` (프린세스 컬러링 — 유아·어린이용 웹 색칠놀이 및 마법 애니메이션 갤러리 앱)
+- **핵심 용도:**
+  - 20종 공주·자연·판타지·동물친구 도안을 36색 팔레트와 8종 도구로 자유롭게 색칠
+  - 선 안쪽만 칠하기(영역 잠금), 20단계 뒤로 가기(Undo), `localStorage` 자동 저장·복원 지원
+  - 완성 후 "움직여라 마법 효과" 애니메이션 재생 및 "내 작품 전시관(갤러리)" 저장·감상·이미지 내보내기 제공
+- **기술 스택:**
+  - React 18, TypeScript 5.6, Vite 6 (`base: './'`)
+  - E2E·계약 테스트: `@playwright/test` (`npm run test:e2e`)
+- **저장소 및 배포:** `git@github.com:ktchae83/princess-coloring.git` (`main` 푸시 시 GitHub Actions로 Playwright E2E → 빌드 → GitHub Pages 자동 배포)
+
+---
+
+## 2. 디렉터리 및 모듈 구조
+
+```text
+princess-coloring/
+├── spec.md                              # [최우선 기준 명세] 임의 수정 금지
+├── GEMINI.md                            # 로컬 운영·배포 가이드
+├── package.json / vite.config.ts        # 패키지 및 빌드 설정 (base: './')
+├── playwright.config.ts                 # Playwright E2E 테스트 설정
+├── .github/workflows/deploy.yml         # CI/CD (Playwright E2E → build → GitHub Pages)
+├── public/templates/
+│   ├── templates.json                   # 20개 도안 메타데이터 (4개 카테고리 × 5개)
+│   └── *.png                            # 도안 선화 이미지
+├── src/
+│   ├── App.tsx                          # 메인 상태, 도안 전환, 자동 저장, 모달 오케스트레이션
+│   ├── constants/palette.ts             # CANVAS_SIZE(1024), MAX_UNDO_STEPS(20), PALETTE_36, TOOL_LIST(8), STICKER_LIST(8)
+│   ├── types/coloring.ts                # 도메인 타입 (CategoryType, EffectType, ToolType, TemplateItem, SavedDrawing)
+│   ├── components/
+│   │   ├── TopBar.tsx                   # 상단 네비게이션 (이전/다음 도안, 도안 고르기, 갤러리, 음소거)
+│   │   ├── ColoringCanvas.tsx           # 1024×1024 캔버스, 선 안쪽 잠금, 페인트통, 스티커, Undo 스택
+│   │   ├── ToolPanel.tsx                # 36색 6×6 팔레트, 8종 도구, 굵기 3단계, 스티커 4×2 그리드
+│   │   ├── TemplateModal.tsx            # 도안 선택 모달 (카테고리 필터)
+│   │   ├── GalleryModal.tsx             # 내 작품 전시관 (완성 작품 감상, 이어서 칠하기)
+│   │   ├── ResetConfirmModal.tsx        # 그림 초기화 확인 alertdialog
+│   │   ├── MagicOverlay.tsx             # 마법 효과 오버레이
+│   │   └── PuppetCanvas.tsx             # 움직이는 파츠 애니메이션 캔버스
+│   └── utils/                           # drawingEngine, floodFill, storage, exportImage, sound, speech, templatePreloader
+└── e2e/
+    ├── coloring.spec.ts                 # 핵심 사용자 시나리오 E2E 테스트 (6개 케이스)
+    └── spec-contract.spec.ts            # spec.md 불변 계약 교차 검증 테스트
+```
+
+---
+
+## 3. 핵심 도메인 불변 계약
+
+### 3.1 도안 및 카테고리 (`public/templates/templates.json`, `src/constants/palette.ts`)
+- `public/templates/templates.json`은 총 **20개 도안**을 유지한다.
+- 카테고리는 `all`(전체) + 4개 세부 카테고리(`classic`, `nature`, `fantasy`, `animal`)로 구성되며, 각 세부 카테고리당 5개 도안을 제공한다.
+- `templates.json` 로드 실패 시 `FALLBACK_TEMPLATES`(4개)로 안전하게 폴백한다.
+
+### 3.2 캔버스, 팔레트, 도구 및 스티커 (`src/constants/palette.ts`)
+- 논리 캔버스 크기: `CANVAS_SIZE = 1024`
+- 최대 Undo 단계: `MAX_UNDO_STEPS = 20`
+- 단일 뷰 팔레트: `PALETTE_36` **36색 (6×6 그리드, 페이지네이션 없음)**
+- 도구 목록: `TOOL_LIST` **8종** (`brush`, `crayon`, `spray`, `glitter`, `rainbow`, `bucket`, `sticker`, `eraser`)
+- 선 안쪽 잠금(`isRegionLockOn`) 기본값은 `true`이며, `LOCKABLE_BRUSH_TOOLS` 5종(`brush`, `crayon`, `spray`, `glitter`, `rainbow`)에 적용된다.
+- 스티커 목록: `STICKER_LIST` **8종** (4×2 그리드)
+- 붓 굵기: `BRUSH_SIZES` **3단계** (`thin`, `medium`, `thick`)
+
+### 3.3 자동 저장, 초기화 및 마법 갤러리
+- 작업 내용은 `localStorage`에 자동 저장되며(용량 초과 시 WebP/JPEG 경량 압축 폴백), 새로고침 후에도 복원된다.
+- 초기화 버튼은 즉시 삭제하지 않고 반드시 확인 모달(`role="alertdialog"`, `그림 초기화 확인`)을 거쳐 취소/확인을 분기한다.
+- "움직여라 마법 효과" 실행 시 해당 도안이 완성 작품으로 마킹되어 "내 작품 전시관"에 표시되며, 목록 보기와 "이어서 칠하기"를 지원한다.
+
+---
+
+## 4. 품질 게이트 및 배포 절차
+
+1. **E2E 및 스펙 계약 테스트:** `npm run test:e2e` (`playwright test`) 전체 통과
+2. **타입 체크 및 프로덕션 빌드:** `npm run build` (`tsc -b && vite build`) 통과
+3. **배포:** `main` 브랜치 푸시 시 `.github/workflows/deploy.yml`이 Playwright E2E 테스트 통과 후 빌드하여 GitHub Pages로 배포한다 (실패 시 `playwright-report` 아티팩트 업로드).
