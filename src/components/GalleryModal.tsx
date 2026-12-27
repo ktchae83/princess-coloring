@@ -12,6 +12,9 @@ interface GalleryModalProps {
   savedDrawings: Record<string, SavedDrawing>;
   preloadedThumbs: Record<string, string>;
   onEditTemplate: (index: number) => void;
+  onExportBackup: () => void | Promise<void>;
+  onImportBackup: (file: File) => void | Promise<void>;
+  onExportEntryPhoto: (template: TemplateItem, saved: SavedDrawing) => void | Promise<void>;
   onClose: () => void;
 }
 
@@ -27,6 +30,9 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
   savedDrawings,
   preloadedThumbs,
   onEditTemplate,
+  onExportBackup,
+  onImportBackup,
+  onExportEntryPhoto,
   onClose,
 }) => {
   const [selectedEntry, setSelectedEntry] = useState<GalleryEntry | null>(null);
@@ -35,6 +41,7 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
   const previewDrawCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const previewOutlineImgRef = useRef<HTMLImageElement | null>(null);
   const replayTimerRef = useRef<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // 모달이 닫힐 때 상태 정리
   useEffect(() => {
@@ -98,6 +105,13 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
         setIsReplayPlaying(false);
       }, 4200);
     });
+  };
+
+  const handleBackupFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    void onImportBackup(file);
   };
 
   return (
@@ -178,6 +192,18 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
 
               <button
                 type="button"
+                className="gallery-action-btn gallery-photo-btn"
+                aria-label="작품 사진 저장"
+                onClick={() => {
+                  void onExportEntryPhoto(selectedEntry.template, selectedEntry.saved);
+                }}
+              >
+                <span>📸</span>
+                <span>사진 저장</span>
+              </button>
+
+              <button
+                type="button"
                 className="gallery-action-btn gallery-edit-btn"
                 onClick={() => {
                   playSoundEffect('pop');
@@ -190,57 +216,101 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
               </button>
             </div>
           </div>
-        ) : entries.length === 0 ? (
-          <div className="gallery-empty-state">
-            <div className="gallery-empty-emoji" aria-hidden="true">
-              🎨✨
-            </div>
-            <p className="gallery-empty-title">아직 전시된 내 작품이 없어요!</p>
-            <p className="gallery-empty-desc">
-              공주님을 예쁘게 색칠하고 <strong>🪄 움직여라!</strong>를 눌러 ⭐ 작품을 모아보세요.
-            </p>
-          </div>
         ) : (
-          <div className="template-grid gallery-grid">
-            {entries.map((entry) => {
-              const thumbSrc =
-                preloadedThumbs[entry.template.id] || entry.template.image;
-              return (
+          <>
+            <div className="gallery-backup-bar">
+              <span className="gallery-backup-hint">
+                💾 작품을 파일로 백업하거나 다른 기기에서 불러올 수 있어요
+              </span>
+              <div className="gallery-backup-actions">
                 <button
-                  key={entry.template.id}
                   type="button"
-                  className="template-card gallery-card"
+                  className="gallery-backup-btn gallery-backup-export-btn"
+                  aria-label="백업 파일 저장"
+                  disabled={entries.length === 0}
                   onClick={() => {
-                    playSoundEffect('pop');
-                    setSelectedEntry(entry);
+                    void onExportBackup();
                   }}
                 >
-                  <div className="template-thumb-box gallery-thumb-frame">
-                    <img
-                      src={entry.saved.dataUrl}
-                      alt=""
-                      decoding="sync"
-                      className="thumb-colored-layer"
-                    />
-                    <img
-                      src={thumbSrc}
-                      alt={entry.template.title}
-                      decoding="sync"
-                      className="thumb-outline-layer"
-                    />
-                    {entry.saved.completed ? (
-                      <span className="thumb-star-badge">⭐ 완성!</span>
-                    ) : (
-                      <span className="thumb-progress-badge">🎨 색칠 중</span>
-                    )}
-                  </div>
-                  <div className="template-card-info">
-                    <div className="template-card-title">{entry.template.title}</div>
-                  </div>
+                  <span>💾</span>
+                  <span>백업 저장</span>
                 </button>
-              );
-            })}
-          </div>
+                <button
+                  type="button"
+                  className="gallery-backup-btn gallery-backup-import-btn"
+                  aria-label="백업 파일 불러오기"
+                  onClick={() => {
+                    playSoundEffect('pop');
+                    fileInputRef.current?.click();
+                  }}
+                >
+                  <span>📂</span>
+                  <span>백업 불러오기</span>
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  className="sr-only-input"
+                  aria-label="백업 파일 선택"
+                  onChange={handleBackupFileChange}
+                />
+              </div>
+            </div>
+
+            {entries.length === 0 ? (
+              <div className="gallery-empty-state">
+                <div className="gallery-empty-emoji" aria-hidden="true">
+                  🎨✨
+                </div>
+                <p className="gallery-empty-title">아직 전시된 내 작품이 없어요!</p>
+                <p className="gallery-empty-desc">
+                  공주님을 예쁘게 색칠하고 <strong>🪄 움직여라!</strong>를 눌러 ⭐ 작품을 모아보세요.
+                </p>
+              </div>
+            ) : (
+              <div className="template-grid gallery-grid">
+                {entries.map((entry) => {
+                  const thumbSrc =
+                    preloadedThumbs[entry.template.id] || entry.template.image;
+                  return (
+                    <button
+                      key={entry.template.id}
+                      type="button"
+                      className="template-card gallery-card"
+                      onClick={() => {
+                        playSoundEffect('pop');
+                        setSelectedEntry(entry);
+                      }}
+                    >
+                      <div className="template-thumb-box gallery-thumb-frame">
+                        <img
+                          src={entry.saved.dataUrl}
+                          alt=""
+                          decoding="sync"
+                          className="thumb-colored-layer"
+                        />
+                        <img
+                          src={thumbSrc}
+                          alt={entry.template.title}
+                          decoding="sync"
+                          className="thumb-outline-layer"
+                        />
+                        {entry.saved.completed ? (
+                          <span className="thumb-star-badge">⭐ 완성!</span>
+                        ) : (
+                          <span className="thumb-progress-badge">🎨 색칠 중</span>
+                        )}
+                      </div>
+                      <div className="template-card-info">
+                        <div className="template-card-title">{entry.template.title}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

@@ -12,6 +12,7 @@ import {
   TOOL_LIST,
 } from '../src/constants/palette';
 import type { TemplateItem } from '../src/types/coloring';
+import { BACKUP_APP_ID, BACKUP_SCHEMA_VERSION } from '../src/utils/backup';
 
 // 모든 기대값은 spec.md 본문에서 파싱하므로, spec.md와 구현 중 어느 쪽이 어긋나도 실패한다.
 const ROOT_DIR = path.resolve(process.cwd());
@@ -113,5 +114,17 @@ test.describe('spec.md 불변 계약 검증', () => {
       'App.tsx FALLBACK_TEMPLATES'
     )[1];
     expect([...fallbackBlock.matchAll(/\bid: '/g)]).toHaveLength(Number(fallbackCount));
+  });
+
+  test('JSON 백업 스키마 계약이 spec.md 3.3절과 일치한다', () => {
+    const [, appId] = mustMatch(SPEC, /`BACKUP_APP_ID = '([^']+)'`/, 'BACKUP_APP_ID');
+    const [, schemaVersion] = mustMatch(
+      SPEC,
+      /`BACKUP_SCHEMA_VERSION = (\d+)`/,
+      'BACKUP_SCHEMA_VERSION'
+    );
+
+    expect(BACKUP_APP_ID).toBe(appId);
+    expect(BACKUP_SCHEMA_VERSION).toBe(Number(schemaVersion));
   });
 });

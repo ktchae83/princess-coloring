@@ -42,13 +42,13 @@ princess-coloring/
 │   │   ├── ColoringCanvas.tsx           # 1024×1024 캔버스, 선 안쪽 잠금, 페인트통, 스티커, Undo 스택
 │   │   ├── ToolPanel.tsx                # 36색 6×6 팔레트, 8종 도구, 굵기 3단계, 스티커 4×2 그리드
 │   │   ├── TemplateModal.tsx            # 도안 선택 모달 (카테고리 필터)
-│   │   ├── GalleryModal.tsx             # 내 작품 전시관 (완성 작품 감상, 이어서 칠하기)
+│   │   ├── GalleryModal.tsx             # 내 작품 전시관 (완성 작품 감상, 사진 저장, 이어서 칠하기, JSON 백업/복원)
 │   │   ├── ResetConfirmModal.tsx        # 그림 초기화 확인 alertdialog
 │   │   ├── MagicOverlay.tsx             # 마법 효과 오버레이
 │   │   └── PuppetCanvas.tsx             # 움직이는 파츠 애니메이션 캔버스
-│   └── utils/                           # drawingEngine, floodFill, storage, exportImage, sound, speech, templatePreloader
+│   └── utils/                           # drawingEngine, floodFill, storage, backup, exportImage, sound, speech, templatePreloader
 └── e2e/
-    ├── coloring.spec.ts                 # 핵심 사용자 시나리오 E2E 테스트 (6개 케이스)
+    ├── coloring.spec.ts                 # 핵심 사용자 시나리오 E2E 테스트 (8개 케이스)
     └── spec-contract.spec.ts            # spec.md 불변 계약 교차 검증 테스트
 ```
 
@@ -74,6 +74,8 @@ princess-coloring/
 - 작업 내용은 `localStorage`에 자동 저장되며(용량 초과 시 WebP/JPEG 경량 압축 폴백), 새로고침 후에도 복원된다.
 - 초기화 버튼은 즉시 삭제하지 않고 반드시 확인 모달(`role="alertdialog"`, `그림 초기화 확인`)을 거쳐 취소/확인을 분기한다.
 - "움직여라 마법 효과" 실행 시 해당 도안이 완성 작품으로 마킹되어 "내 작품 전시관"에 표시되며, 목록 보기와 "이어서 칠하기"를 지원한다.
+- 내 작품 전시관에서는 기존 `localStorage` 자동 저장을 유지한 채 전체 작품을 JSON 백업 파일(`BACKUP_APP_ID = 'princess-coloring'`, `BACKUP_SCHEMA_VERSION = 1`)로 내보내고, 불러오기 시 도안별 최신 `updatedAt` 기준으로 병합 복원한다.
+- 내 작품 전시관 상세 보기에서도 색칠 레이어와 외곽선 도안을 합성한 PNG 사진 저장을 지원한다.
 
 ---
 

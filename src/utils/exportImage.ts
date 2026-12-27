@@ -66,3 +66,41 @@ export async function exportMergedPng(
 
   return dataUrl;
 }
+
+function loadImageElement(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+/**
+ * 저장된 색칠 dataUrl과 외곽선 도안 경로를 합쳐 PNG 파일로 내보냅니다.
+ * 내 작품 전시관(갤러리) 상세 화면에서 바로 사진 저장할 때 사용합니다.
+ */
+export async function exportSavedDrawingPng(
+  dataUrl: string,
+  outlineSrc: string,
+  templateTitle: string
+): Promise<string> {
+  const [coloredImg, outlineImg] = await Promise.all([
+    loadImageElement(dataUrl),
+    loadImageElement(outlineSrc),
+  ]);
+
+  const drawCanvas = document.createElement('canvas');
+  drawCanvas.width = CANVAS_SIZE;
+  drawCanvas.height = CANVAS_SIZE;
+  const ctx = drawCanvas.getContext('2d');
+  if (!ctx) return '';
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+  if (coloredImg) {
+    ctx.drawImage(coloredImg, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+  }
+
+  return exportMergedPng(drawCanvas, outlineImg, templateTitle);
+}

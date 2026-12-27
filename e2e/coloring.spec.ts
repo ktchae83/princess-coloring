@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { expect, Page, test } from '@playwright/test';
 
 async function waitForTemplateReady(page: Page) {
@@ -179,6 +180,92 @@ test.describe('프린세스 컬러링 E2E', () => {
 
     await galleryCard.click();
     await expect(galleryDialog.getByRole('button', { name: /목록으로/ })).toBeVisible();
+    await expect(galleryDialog.getByRole('button', { name: /사진 저장/ })).toBeVisible();
     await expect(galleryDialog.getByRole('button', { name: /이어서 칠하기/ })).toBeVisible();
+  });
+
+  test('내 작품 갤러리에서 JSON 백업 파일을 저장하고 초기화된 브라우저에서 복원할 수 있다', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: '굵게' }).click();
+    await paintStrokeOnCanvas(page);
+    await page.getByRole('button', { name: '움직여라 마법 효과' }).click();
+    await expect(page.locator('.completed-star-badge')).toBeVisible();
+
+    // 백업 JSON 파일 내보내기 검증
+    await page.getByRole('button', { name: '내 작품 갤러리' }).click();
+    const galleryDialog = page.getByRole('dialog', { name: '내 작품 전시관' });
+    await expect(galleryDialog).toBeVisible();
+
+    const downloadPromise = page.waitForEvent('download');
+    await galleryDialog.getByRole('button', { name: '백업 파일 저장' }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/^princess-coloring-backup-\d{8}\.json$/);
+
+    const downloadPath = await download.path();
+    expect(downloadPath).toBeTruthy();
+    const backupText = fs.readFileSync(downloadPath!, 'utf-8');
+    const parsed = JSON.parse(backupText) as {
+      app: string;
+      version: number;
+      drawings: Array<{ templateId: string; completed: boolean; dataUrl: string }>;
+    };
+    expect(parsed.app).toBe('princess-coloring');
+    expect(parsed.version).toBe(1);
+    expect(parsed.drawings).toHaveLength(1);
+    expect(parsed.drawings[0].completed).toBe(true);
+    expect(parsed.drawings[0].dataUrl.startsWith('data:image/')).toBe(true);
+
+    // localStorage 초기화 및 새로고침 시뮬레이션
+    await page.evaluate(() => window.localStorage.clear());
+    await page.reload();
+    await waitForTemplateReady(page);
+    expect(await countNonWhitePixels(page)).toBe(0);
+    await expect(page.locator('.gallery-count-pill')).toHaveCount(0);
+
+    // 빈 갤러리에서 백업 파일 불러오기
+    await page.getByRole('button', { name: '내 작품 갤러리' }).click();
+    await expect(galleryDialog).toBeVisible();
+    await expect(galleryDialog.getByRole('button', { name: '백업 파일 저장' })).toBeDisabled();
+
+    await galleryDialog
+      .locator('input[type="file"][aria-label="백업 파일 선택"]')
+      .setInputFiles(downloadPath!);
+
+    await expect(page.getByRole('status')).toContainText('작품 1개를 복원했어요');
+    await expect(galleryDialog.locator('.gallery-card')).toHaveCount(1);
+    await expect(galleryDialog.locator('.gallery-card')).toContainText('완성!');
+
+    // 잘못된 JSON 파일 업로드 시 오류 안내 및 기존 복원 작품 유지
+    await galleryDialog
+      .locator('input[type="file"][aria-label="백업 파일 선택"]')
+      .setInputFiles({
+        name: 'invalid.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from('{"app":"other","version":1,"drawings":[]}'),
+      });
+    await expect(page.getByRole('status')).toContainText('프린세스 컬러링 백업 파일이 아니에요');
+    await expect(galleryDialog.locator('.gallery-card')).toHaveCount(1);
+
+    // 모달 닫은 후 캔버스에도 복원된 그림이 즉시 반영되었는지 확인
+    await galleryDialog.getByRole('button', { name: '닫기' }).click();
+    await expect.poll(() => countNonWhitePixels(page), { timeout: 5_000 }).toBeGreaterThan(0);
+  });
+
+  test('내 작품 갤러리 상세 보기에서 완성 작품을 PNG 사진으로 저장할 수 있다', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: '굵게' }).click();
+    await paintStrokeOnCanvas(page);
+
+    await page.getByRole('button', { name: '내 작품 갤러리' }).click();
+    const galleryDialog = page.getByRole('dialog', { name: '내 작품 전시관' });
+    await galleryDialog.locator('.gallery-card').first().click();
+
+    const downloadPromise = page.waitForEvent('download');
+    await galleryDialog.getByRole('button', { name: '작품 사진 저장' }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/^공주컬러링_.+\.png$/);
+    await expect(page.getByRole('status')).toContainText('사진으로 저장했어요');
   });
 });

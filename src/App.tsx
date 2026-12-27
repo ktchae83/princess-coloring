@@ -12,6 +12,12 @@ import {
   loadAllDrawingsMap,
   saveDrawingToStorage,
 } from './utils/storage';
+import {
+  exportBackupJson,
+  importBackupToStorage,
+  parseBackupJson,
+} from './utils/backup';
+import { exportSavedDrawingPng } from './utils/exportImage';
 import { playSoundEffect, setSoundMuted } from './utils/sound';
 import {
   cancelSpeech,
@@ -72,6 +78,7 @@ export const App: React.FC = () => {
 
   const [savedDrawings, setSavedDrawings] = useState<Record<string, SavedDrawing>>({});
   const [preloadedThumbs, setPreloadedThumbs] = useState<Record<string, string>>({});
+  const [restoreVersion, setRestoreVersion] = useState<number>(0);
 
   const canvasRef = useRef<ColoringCanvasHandle | null>(null);
   const magicTimerRef = useRef<number | null>(null);
@@ -141,6 +148,46 @@ export const App: React.FC = () => {
 
   const handleCapture = async () => {
     await canvasRef.current?.exportImage();
+    playSoundEffect('save');
+    showToast('📸 예쁜 그림을 사진으로 저장했어요!');
+  };
+
+  const handleExportBackup = async () => {
+    const count = await exportBackupJson(savedDrawings);
+    if (count > 0) {
+      playSoundEffect('save');
+      showToast(`💾 작품 ${count}개를 백업 파일로 저장했어요!`);
+    }
+  };
+
+  const handleImportBackup = async (file: File) => {
+    try {
+      const rawText = await file.text();
+      const incoming = parseBackupJson(rawText);
+      const validTemplateIds = new Set(templates.map((t) => t.id));
+      const result = await importBackupToStorage(savedDrawings, incoming, validTemplateIds);
+      setSavedDrawings(result.merged);
+
+      if (result.restored.length > 0) {
+        setRestoreVersion((prev) => prev + 1);
+        playSoundEffect('save');
+        showToast(`📂 작품 ${result.restored.length}개를 복원했어요!`);
+      } else if (result.skippedCount > 0) {
+        playSoundEffect('pop');
+        showToast('📂 이미 더 최신 작품이 저장되어 있어요!');
+      } else {
+        playSoundEffect('pop');
+        showToast('📂 백업 파일에 복원할 작품이 없어요.');
+      }
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : '백업 파일을 불러오지 못했어요.';
+      showToast(`⚠️ ${msg}`);
+    }
+  };
+
+  const handleExportGalleryPhoto = async (template: TemplateItem, saved: SavedDrawing) => {
+    await exportSavedDrawingPng(saved.dataUrl, template.image, template.title);
     playSoundEffect('save');
     showToast('📸 예쁜 그림을 사진으로 저장했어요!');
   };
@@ -272,6 +319,7 @@ export const App: React.FC = () => {
 
       <div className="workspace-area">
         <ColoringCanvas
+          key={restoreVersion}
           ref={canvasRef}
           template={currentTemplate}
           activeTool={activeTool}
@@ -334,6 +382,9 @@ export const App: React.FC = () => {
           setIsMagicPlaying(false);
           setCurrentIndex(index);
         }}
+        onExportBackup={handleExportBackup}
+        onImportBackup={handleImportBackup}
+        onExportEntryPhoto={handleExportGalleryPhoto}
         onClose={() => setIsGalleryOpen(false)}
       />
 

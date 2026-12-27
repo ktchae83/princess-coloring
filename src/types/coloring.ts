@@ -48,6 +48,13 @@ export interface SavedDrawing {
   completed: boolean;
 }
 
+export interface DrawingsBackupPayload {
+  app: 'princess-coloring';
+  version: 1;
+  exportedAt: number;
+  drawings: SavedDrawing[];
+}
+
 export interface ColorSwatch {
   name: string;
   hex: string;
