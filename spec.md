@@ -11,7 +11,7 @@
 
 - **프로젝트명:** `princess-coloring` (프린세스 컬러링 — 유아·어린이용 웹 색칠놀이 및 마법 애니메이션 갤러리 앱)
 - **핵심 용도:**
-  - 20종 공주·자연·판타지·동물친구 도안을 36색 팔레트와 8종 도구로 자유롭게 색칠
+  - 40종 공주·자연·판타지·동물친구 도안을 36색 팔레트와 8종 도구로 자유롭게 색칠
   - 선 안쪽만 칠하기(영역 잠금), 20단계 뒤로 가기(Undo), `localStorage` 자동 저장·복원 지원
   - 완성 후 "움직여라 마법 효과" 애니메이션 재생 및 "내 작품 전시관(갤러리)" 저장·감상·이미지 내보내기 제공
 - **기술 스택:**
@@ -31,7 +31,7 @@ princess-coloring/
 ├── playwright.config.ts                 # Playwright E2E 테스트 설정
 ├── .github/workflows/deploy.yml         # CI/CD (Playwright E2E → build → GitHub Pages)
 ├── public/templates/
-│   ├── templates.json                   # 20개 도안 메타데이터 (4개 카테고리 × 5개)
+│   ├── templates.json                   # 40개 도안 메타데이터 (4개 카테고리 × 10개)
 │   └── *.png                            # 도안 선화 이미지
 ├── src/
 │   ├── App.tsx                          # 메인 상태, 도안 전환, 자동 저장, 모달 오케스트레이션
@@ -57,8 +57,8 @@ princess-coloring/
 ## 3. 핵심 도메인 불변 계약
 
 ### 3.1 도안 및 카테고리 (`public/templates/templates.json`, `src/constants/palette.ts`)
-- `public/templates/templates.json`은 총 **20개 도안**을 유지한다.
-- 카테고리는 `all`(전체) + 4개 세부 카테고리(`classic`, `nature`, `fantasy`, `animal`)로 구성되며, 각 세부 카테고리당 5개 도안을 제공한다.
+- `public/templates/templates.json`은 총 **40개 도안**을 유지한다.
+- 카테고리는 `all`(전체) + 4개 세부 카테고리(`classic`, `nature`, `fantasy`, `animal`)로 구성되며, 각 세부 카테고리당 10개 도안을 제공한다.
 - `templates.json` 로드 실패 시 `FALLBACK_TEMPLATES`(4개)로 안전하게 폴백한다.
 
 ### 3.2 캔버스, 팔레트, 도구 및 스티커 (`src/constants/palette.ts`)

@@ -803,5 +803,903 @@
         "phase": 0.6
       }
     ]
+  },
+  {
+    "id": "princess-hanbok",
+    "title": "한복 공주",
+    "category": "classic",
+    "image": "./templates/princess-hanbok.png",
+    "effect": "petals",
+    "description": "고운 한복과 노리개, 꽃 족두리를 쓴 아름다운 공주님",
+    "parts": [
+      {
+        "id": "skirt",
+        "pivot": [0.50, 0.56],
+        "polygon": [[0.34, 0.56], [0.66, 0.56], [0.85, 0.96], [0.15, 0.96]],
+        "motion": "sway",
+        "amplitudeDeg": 2.4,
+        "speed": 4.2,
+        "phase": 0
+      },
+      {
+        "id": "left-arm",
+        "pivot": [0.41, 0.48],
+        "polygon": [[0.43, 0.45], [0.25, 0.52], [0.26, 0.61], [0.41, 0.57]],
+        "motion": "wave",
+        "amplitudeDeg": 14,
+        "speed": 6.2,
+        "phase": 0
+      },
+      {
+        "id": "right-arm",
+        "pivot": [0.59, 0.48],
+        "polygon": [[0.57, 0.45], [0.75, 0.52], [0.74, 0.61], [0.59, 0.57]],
+        "motion": "wave",
+        "amplitudeDeg": 14,
+        "speed": 6.2,
+        "phase": 3.14
+      },
+      {
+        "id": "cloud-right",
+        "pivot": [0.82, 0.20],
+        "polygon": [[0.72, 0.14], [0.92, 0.14], [0.92, 0.26], [0.72, 0.26]],
+        "motion": "bob",
+        "amplitudeDeg": 2,
+        "speed": 3.0,
+        "phase": 0.5,
+        "bobY": 7
+      }
+    ]
+  },
+  {
+    "id": "princess-music",
+    "title": "하프 연주 공주",
+    "category": "classic",
+    "image": "./templates/princess-music.png",
+    "effect": "sparkles",
+    "description": "아름다운 하프를 연주하며 노래하는 음악 공주님",
+    "parts": [
+      {
+        "id": "skirt",
+        "pivot": [0.42, 0.58],
+        "polygon": [[0.22, 0.58], [0.58, 0.58], [0.58, 0.94], [0.10, 0.94]],
+        "motion": "sway",
+        "amplitudeDeg": 2.4,
+        "speed": 4.2,
+        "phase": 0
+      },
+      {
+        "id": "note-top-left",
+        "pivot": [0.16, 0.19],
+        "polygon": [[0.10, 0.11], [0.21, 0.11], [0.21, 0.26], [0.10, 0.26]],
+        "motion": "bob",
+        "amplitudeDeg": 8,
+        "speed": 4.5,
+        "phase": 0,
+        "bobY": 8
+      },
+      {
+        "id": "note-top-right",
+        "pivot": [0.83, 0.16],
+        "polygon": [[0.76, 0.10], [0.90, 0.10], [0.90, 0.23], [0.76, 0.23]],
+        "motion": "bob",
+        "amplitudeDeg": 8,
+        "speed": 4.5,
+        "phase": 1.5,
+        "bobY": 8
+      },
+      {
+        "id": "treble-right",
+        "pivot": [0.87, 0.67],
+        "polygon": [[0.81, 0.58], [0.93, 0.58], [0.93, 0.77], [0.81, 0.77]],
+        "motion": "bob",
+        "amplitudeDeg": 6,
+        "speed": 4.0,
+        "phase": 2.4,
+        "bobY": 8
+      }
+    ]
+  },
+  {
+    "id": "princess-mirror",
+    "title": "화장대 공주",
+    "category": "classic",
+    "image": "./templates/princess-mirror.png",
+    "effect": "sparkles",
+    "description": "하트 거울과 보석함 앞에서 예쁘게 단장하는 공주님",
+    "parts": [
+      {
+        "id": "skirt",
+        "pivot": [0.34, 0.59],
+        "polygon": [[0.15, 0.59], [0.52, 0.59], [0.59, 0.94], [0.05, 0.94]],
+        "motion": "sway",
+        "amplitudeDeg": 2.4,
+        "speed": 4.2,
+        "phase": 0
+      },
+      {
+        "id": "left-arm",
+        "pivot": [0.25, 0.49],
+        "polygon": [[0.27, 0.47], [0.10, 0.58], [0.14, 0.66], [0.28, 0.55]],
+        "motion": "wave",
+        "amplitudeDeg": 14,
+        "speed": 6.2,
+        "phase": 0
+      },
+      {
+        "id": "brush-arm",
+        "pivot": [0.42, 0.50],
+        "polygon": [[0.40, 0.32], [0.59, 0.32], [0.59, 0.58], [0.40, 0.58]],
+        "motion": "wave",
+        "amplitudeDeg": 10,
+        "speed": 5.8,
+        "phase": 0.5
+      }
+    ]
+  },
+  {
+    "id": "princess-umbrella",
+    "title": "레이스 양산 공주",
+    "category": "classic",
+    "image": "./templates/princess-umbrella.png",
+    "effect": "petals",
+    "description": "레이스 양산을 쓰고 리본과 나비 정원을 산책하는 공주님",
+    "parts": [
+      {
+        "id": "skirt",
+        "pivot": [0.50, 0.57],
+        "polygon": [[0.30, 0.57], [0.72, 0.57], [0.84, 0.92], [0.19, 0.92]],
+        "motion": "sway",
+        "amplitudeDeg": 2.6,
+        "speed": 4.2,
+        "phase": 0
+      },
+      {
+        "id": "parasol",
+        "pivot": [0.35, 0.46],
+        "polygon": [[0.04, 0.05], [0.42, 0.05], [0.42, 0.55], [0.04, 0.42]],
+        "motion": "wave",
+        "amplitudeDeg": 6,
+        "speed": 4.0,
+        "phase": 0
+      },
+      {
+        "id": "butterfly-right",
+        "pivot": [0.79, 0.32],
+        "polygon": [[0.73, 0.27], [0.85, 0.27], [0.85, 0.38], [0.73, 0.38]],
+        "motion": "bob",
+        "amplitudeDeg": 8,
+        "speed": 5.5,
+        "phase": 1.0,
+        "bobY": 8
+      }
+    ]
+  },
+  {
+    "id": "princess-icecream",
+    "title": "아이스크림 공주",
+    "category": "classic",
+    "image": "./templates/princess-icecream.png",
+    "effect": "bubbles",
+    "description": "달콤한 3단 아이스크림과 마카롱 디저트 수레의 공주님",
+    "parts": [
+      {
+        "id": "skirt",
+        "pivot": [0.34, 0.60],
+        "polygon": [[0.14, 0.60], [0.54, 0.60], [0.62, 0.95], [0.04, 0.95]],
+        "motion": "sway",
+        "amplitudeDeg": 2.4,
+        "speed": 4.2,
+        "phase": 0
+      },
+      {
+        "id": "icecream-arm",
+        "pivot": [0.32, 0.52],
+        "polygon": [[0.30, 0.33], [0.54, 0.33], [0.54, 0.62], [0.30, 0.62]],
+        "motion": "wave",
+        "amplitudeDeg": 7,
+        "speed": 5.0,
+        "phase": 0
+      },
+      {
+        "id": "cart-wheel",
+        "pivot": [0.76, 0.785],
+        "polygon": [[0.67, 0.69], [0.85, 0.69], [0.85, 0.88], [0.67, 0.88]],
+        "motion": "wave",
+        "amplitudeDeg": 16,
+        "speed": 4.8,
+        "phase": 0
+      }
+    ]
+  },
+  {
+    "id": "princess-snowman",
+    "title": "눈사람 만들기 공주",
+    "category": "nature",
+    "image": "./templates/princess-snowman.png",
+    "effect": "snow",
+    "description": "함박눈이 내리는 날 귀여운 눈사람을 만드는 겨울 공주님",
+    "parts": [
+      {
+        "id": "snowman-right-arm",
+        "pivot": [0.78, 0.67],
+        "polygon": [[0.77, 0.56], [0.91, 0.56], [0.91, 0.70], [0.77, 0.70]],
+        "motion": "wave",
+        "amplitudeDeg": 14,
+        "speed": 5.8,
+        "phase": 0
+      },
+      {
+        "id": "snowflake-top",
+        "pivot": [0.57, 0.13],
+        "polygon": [[0.51, 0.07], [0.63, 0.07], [0.63, 0.20], [0.51, 0.20]],
+        "motion": "wave",
+        "amplitudeDeg": 14,
+        "speed": 3.8,
+        "phase": 0
+      },
+      {
+        "id": "snowflake-right",
+        "pivot": [0.82, 0.24],
+        "polygon": [[0.75, 0.17], [0.89, 0.17], [0.89, 0.31], [0.75, 0.31]],
+        "motion": "wave",
+        "amplitudeDeg": 14,
+        "speed": 3.8,
+        "phase": 1.5
+      },
+      {
+        "id": "coat-skirt",
+        "pivot": [0.35, 0.61],
+        "polygon": [[0.18, 0.61], [0.50, 0.61], [0.50, 0.80], [0.18, 0.80]],
+        "motion": "sway",
+        "amplitudeDeg": 2.5,
+        "speed": 4.0,
+        "phase": 0
+      }
+    ]
+  },
+  {
+    "id": "princess-lavender",
+    "title": "라벤더 언덕 공주",
+    "category": "nature",
+    "image": "./templates/princess-lavender.png",
+    "effect": "butterflies",
+    "description": "풍차가 도는 향기로운 라벤더 꽃밭의 공주님",
+    "parts": [
+      {
+        "id": "skirt",
+        "pivot": [0.50, 0.58],
+        "polygon": [[0.29, 0.58], [0.71, 0.58], [0.81, 0.96], [0.19, 0.96]],
+        "motion": "sway",
+        "amplitudeDeg": 2.4,
+        "speed": 4.2,
+        "phase": 0
+      },
+      {
+        "id": "windmill-blades",
+        "pivot": [0.855, 0.33],
+        "polygon": [[0.74, 0.22], [0.97, 0.22], [0.97, 0.44], [0.74, 0.44]],
+        "motion": "wave",
+        "amplitudeDeg": 18,
+        "speed": 4.5,
+        "phase": 0
+      },
+      {
+        "id": "cloud-left",
+        "pivot": [0.17, 0.14],
+        "polygon": [[0.03, 0.05], [0.31, 0.05], [0.31, 0.22], [0.03, 0.22]],
+        "motion": "bob",
+        "amplitudeDeg": 2,
+        "speed": 2.8,
+        "phase": 0,
+        "bobY": 7
+      },
+      {
+        "id": "butterfly-left",
+        "pivot": [0.17, 0.31],
+        "polygon": [[0.11, 0.25], [0.24, 0.25], [0.24, 0.37], [0.11, 0.37]],
+        "motion": "bob",
+        "amplitudeDeg": 10,
+        "speed": 5.8,
+        "phase": 0.8,
+        "bobY": 8
+      }
+    ]
+  },
+  {
+    "id": "princess-autumn",
+    "title": "단풍 숲 공주",
+    "category": "nature",
+    "image": "./templates/princess-autumn.png",
+    "effect": "petals",
+    "description": "알록달록 단풍잎과 도토리가 날리는 가을 숲 공주님",
+    "parts": [
+      {
+        "id": "skirt",
+        "pivot": [0.50, 0.58],
+        "polygon": [[0.28, 0.58], [0.72, 0.58], [0.80, 0.96], [0.20, 0.96]],
+        "motion": "sway",
+        "amplitudeDeg": 2.4,
+        "speed": 4.2,
+        "phase": 0
+      },
+      {
+        "id": "left-arm",
+        "pivot": [0.39, 0.51],
+        "polygon": [[0.41, 0.49], [0.25, 0.52], [0.25, 0.60], [0.40, 0.57]],
+        "motion": "wave",
+        "amplitudeDeg": 14,
+        "speed": 6.2,
+        "phase": 0
+      },
+      {
+        "id": "right-arm",
+        "pivot": [0.61, 0.51],
+        "polygon": [[0.59, 0.49], [0.76, 0.52], [0.76, 0.60], [0.60, 0.57]],
+        "motion": "wave",
+        "amplitudeDeg": 14,
+        "speed": 6.2,
+        "phase": 3.14
+      },
+      {
+        "id": "maple-leaf-left",
+        "pivot": [0.18, 0.16],
+        "polygon": [[0.10, 0.08], [0.27, 0.08], [0.27, 0.24], [0.10, 0.24]],
+        "motion": "bob",
+        "amplitudeDeg": 12,
+        "speed": 4.0,
+        "phase": 0,
+        "bobY": 9
+      },
+      {
+        "id": "oak-leaf-right",
+        "pivot": [0.82, 0.16],
+        "polygon": [[0.74, 0.08], [0.89, 0.08], [0.89, 0.24], [0.74, 0.24]],
+        "motion": "bob",
+        "amplitudeDeg": 12,
+        "speed": 4.2,
+        "phase": 1.6,
+        "bobY": 9
+      }
+    ]
+  },
+  {
+    "id": "princess-rain",
+    "title": "비 오는 날 공주",
+    "category": "nature",
+    "image": "./templates/princess-rain.png",
+    "effect": "bubbles",
+    "description": "우비와 장화를 신고 우산을 쓴 채 물웅덩이에서 노는 공주님",
+    "parts": [
+      {
+        "id": "raincoat-skirt",
+        "pivot": [0.50, 0.62],
+        "polygon": [[0.37, 0.62], [0.63, 0.62], [0.64, 0.80], [0.37, 0.80]],
+        "motion": "sway",
+        "amplitudeDeg": 2.8,
+        "speed": 4.5,
+        "phase": 0
+      },
+      {
+        "id": "cloud-left",
+        "pivot": [0.18, 0.14],
+        "polygon": [[0.04, 0.05], [0.32, 0.05], [0.32, 0.23], [0.04, 0.23]],
+        "motion": "bob",
+        "amplitudeDeg": 2,
+        "speed": 3.0,
+        "phase": 0,
+        "bobY": 7
+      },
+      {
+        "id": "cloud-right",
+        "pivot": [0.83, 0.22],
+        "polygon": [[0.70, 0.13], [0.96, 0.13], [0.96, 0.30], [0.70, 0.30]],
+        "motion": "bob",
+        "amplitudeDeg": 2,
+        "speed": 3.0,
+        "phase": 1.5,
+        "bobY": 7
+      },
+      {
+        "id": "right-boot",
+        "pivot": [0.55, 0.78],
+        "polygon": [[0.52, 0.76], [0.66, 0.76], [0.66, 0.89], [0.52, 0.89]],
+        "motion": "kick",
+        "amplitudeDeg": 10,
+        "speed": 5.8,
+        "phase": 0,
+        "bobY": 5
+      }
+    ]
+  },
+  {
+    "id": "princess-beach",
+    "title": "모래성 바닷가 공주",
+    "category": "nature",
+    "image": "./templates/princess-beach.png",
+    "effect": "bubbles",
+    "description": "밀짚모자를 쓰고 바닷가에서 멋진 모래성을 쌓는 공주님",
+    "parts": [
+      {
+        "id": "sun",
+        "pivot": [0.63, 0.14],
+        "polygon": [[0.52, 0.03], [0.74, 0.03], [0.74, 0.24], [0.52, 0.24]],
+        "motion": "wave",
+        "amplitudeDeg": 12,
+        "speed": 3.6,
+        "phase": 0
+      },
+      {
+        "id": "shovel-arm",
+        "pivot": [0.43, 0.56],
+        "polygon": [[0.41, 0.42], [0.61, 0.42], [0.61, 0.66], [0.41, 0.66]],
+        "motion": "wave",
+        "amplitudeDeg": 12,
+        "speed": 5.8,
+        "phase": 0
+      },
+      {
+        "id": "skirt",
+        "pivot": [0.35, 0.60],
+        "polygon": [[0.21, 0.60], [0.51, 0.60], [0.52, 0.82], [0.20, 0.82]],
+        "motion": "sway",
+        "amplitudeDeg": 2.6,
+        "speed": 4.2,
+        "phase": 0
+      },
+      {
+        "id": "starfish",
+        "pivot": [0.82, 0.91],
+        "polygon": [[0.75, 0.85], [0.90, 0.85], [0.90, 0.98], [0.75, 0.98]],
+        "motion": "wave",
+        "amplitudeDeg": 10,
+        "speed": 4.8,
+        "phase": 0.8
+      }
+    ]
+  },
+  {
+    "id": "princess-candy",
+    "title": "과자집 사탕나라 공주",
+    "category": "fantasy",
+    "image": "./templates/princess-candy.png",
+    "effect": "sparkles",
+    "description": "커다란 막대사탕을 들고 달콤한 과자집에 놀러 온 공주님",
+    "parts": [
+      {
+        "id": "skirt",
+        "pivot": [0.39, 0.57],
+        "polygon": [[0.18, 0.57], [0.60, 0.57], [0.71, 0.96], [0.08, 0.96]],
+        "motion": "sway",
+        "amplitudeDeg": 2.4,
+        "speed": 4.2,
+        "phase": 0
+      },
+      {
+        "id": "lollipop",
+        "pivot": [0.32, 0.56],
+        "polygon": [[0.10, 0.30], [0.35, 0.30], [0.40, 0.65], [0.10, 0.55]],
+        "motion": "wave",
+        "amplitudeDeg": 9,
+        "speed": 5.2,
+        "phase": 0
+      },
+      {
+        "id": "candy-top-left",
+        "pivot": [0.15, 0.15],
+        "polygon": [[0.07, 0.08], [0.22, 0.08], [0.22, 0.22], [0.07, 0.22]],
+        "motion": "bob",
+        "amplitudeDeg": 10,
+        "speed": 4.0,
+        "phase": 0,
+        "bobY": 8
+      },
+      {
+        "id": "candy-top-right",
+        "pivot": [0.85, 0.13],
+        "polygon": [[0.77, 0.07], [0.93, 0.07], [0.93, 0.20], [0.77, 0.20]],
+        "motion": "bob",
+        "amplitudeDeg": 10,
+        "speed": 4.2,
+        "phase": 1.6,
+        "bobY": 8
+      }
+    ]
+  },
+  {
+    "id": "princess-mushroom",
+    "title": "버섯집 요정 공주",
+    "category": "fantasy",
+    "image": "./templates/princess-mushroom.png",
+    "effect": "butterflies",
+    "description": "반짝이는 랜턴을 들고 숲속 버섯집에 사는 요정 공주님",
+    "parts": [
+      {
+        "id": "skirt",
+        "pivot": [0.36, 0.64],
+        "polygon": [[0.22, 0.64], [0.51, 0.64], [0.57, 0.92], [0.17, 0.92]],
+        "motion": "sway",
+        "amplitudeDeg": 2.6,
+        "speed": 4.2,
+        "phase": 0
+      },
+      {
+        "id": "lantern-arm",
+        "pivot": [0.28, 0.56],
+        "polygon": [[0.09, 0.49], [0.29, 0.49], [0.29, 0.71], [0.09, 0.71]],
+        "motion": "wave",
+        "amplitudeDeg": 10,
+        "speed": 5.4,
+        "phase": 0
+      },
+      {
+        "id": "bee-top-left",
+        "pivot": [0.17, 0.20],
+        "polygon": [[0.11, 0.15], [0.23, 0.15], [0.23, 0.26], [0.11, 0.26]],
+        "motion": "bob",
+        "amplitudeDeg": 9,
+        "speed": 6.0,
+        "phase": 0,
+        "bobY": 9
+      },
+      {
+        "id": "bee-top-center",
+        "pivot": [0.55, 0.13],
+        "polygon": [[0.49, 0.08], [0.60, 0.08], [0.60, 0.19], [0.49, 0.19]],
+        "motion": "bob",
+        "amplitudeDeg": 9,
+        "speed": 5.8,
+        "phase": 1.5,
+        "bobY": 9
+      }
+    ]
+  },
+  {
+    "id": "princess-carpet",
+    "title": "마법 양탄자 공주",
+    "category": "fantasy",
+    "image": "./templates/princess-carpet.png",
+    "effect": "sparkles",
+    "description": "요술램프를 들고 마법 양탄자를 타며 별빛 밤하늘을 날아요",
+    "parts": [
+      {
+        "id": "moon",
+        "pivot": [0.22, 0.17],
+        "polygon": [[0.13, 0.07], [0.31, 0.07], [0.31, 0.27], [0.13, 0.27]],
+        "motion": "bob",
+        "amplitudeDeg": 6,
+        "speed": 3.2,
+        "phase": 0,
+        "bobY": 8
+      },
+      {
+        "id": "lamp-arm",
+        "pivot": [0.59, 0.48],
+        "polygon": [[0.58, 0.36], [0.84, 0.36], [0.84, 0.52], [0.58, 0.52]],
+        "motion": "wave",
+        "amplitudeDeg": 8,
+        "speed": 5.2,
+        "phase": 0
+      },
+      {
+        "id": "carpet-skirt",
+        "pivot": [0.50, 0.56],
+        "polygon": [[0.25, 0.55], [0.76, 0.55], [0.76, 0.79], [0.25, 0.79]],
+        "motion": "sway",
+        "amplitudeDeg": 2.5,
+        "speed": 4.0,
+        "phase": 0
+      }
+    ]
+  },
+  {
+    "id": "princess-space",
+    "title": "우주 여행 공주",
+    "category": "fantasy",
+    "image": "./templates/princess-space.png",
+    "effect": "sparkles",
+    "description": "왕관 우주 헬멧을 쓰고 로켓을 타고 별나라를 여행하는 공주님",
+    "parts": [
+      {
+        "id": "wave-arm",
+        "pivot": [0.61, 0.46],
+        "polygon": [[0.60, 0.32], [0.76, 0.32], [0.76, 0.50], [0.60, 0.50]],
+        "motion": "wave",
+        "amplitudeDeg": 16,
+        "speed": 6.8,
+        "phase": 0
+      },
+      {
+        "id": "saturn",
+        "pivot": [0.19, 0.18],
+        "polygon": [[0.05, 0.09], [0.33, 0.09], [0.33, 0.28], [0.05, 0.28]],
+        "motion": "bob",
+        "amplitudeDeg": 5,
+        "speed": 3.2,
+        "phase": 0,
+        "bobY": 8
+      },
+      {
+        "id": "shooting-star",
+        "pivot": [0.81, 0.16],
+        "polygon": [[0.69, 0.07], [0.93, 0.07], [0.93, 0.26], [0.69, 0.26]],
+        "motion": "bob",
+        "amplitudeDeg": 7,
+        "speed": 4.5,
+        "phase": 1.4,
+        "bobY": 8
+      },
+      {
+        "id": "rocket-flame",
+        "pivot": [0.30, 0.80],
+        "polygon": [[0.08, 0.71], [0.32, 0.71], [0.32, 0.92], [0.08, 0.92]],
+        "motion": "wave",
+        "amplitudeDeg": 8,
+        "speed": 8.0,
+        "phase": 0
+      }
+    ]
+  },
+  {
+    "id": "princess-cloud",
+    "title": "구름 궁전 공주",
+    "category": "fantasy",
+    "image": "./templates/princess-cloud.png",
+    "effect": "bubbles",
+    "description": "무지개 구름 계단 위에서 별빛 리본 봉을 흔드는 하늘 공주님",
+    "parts": [
+      {
+        "id": "skirt",
+        "pivot": [0.50, 0.58],
+        "polygon": [[0.31, 0.58], [0.69, 0.58], [0.76, 0.92], [0.23, 0.92]],
+        "motion": "sway",
+        "amplitudeDeg": 2.5,
+        "speed": 4.2,
+        "phase": 0
+      },
+      {
+        "id": "wand-arm",
+        "pivot": [0.38, 0.52],
+        "polygon": [[0.13, 0.26], [0.40, 0.26], [0.40, 0.58], [0.13, 0.58]],
+        "motion": "wave",
+        "amplitudeDeg": 10,
+        "speed": 5.8,
+        "phase": 0
+      },
+      {
+        "id": "right-arm",
+        "pivot": [0.59, 0.52],
+        "polygon": [[0.58, 0.49], [0.73, 0.52], [0.73, 0.61], [0.58, 0.57]],
+        "motion": "wave",
+        "amplitudeDeg": 14,
+        "speed": 6.2,
+        "phase": 3.14
+      },
+      {
+        "id": "cloud-top-left",
+        "pivot": [0.20, 0.17],
+        "polygon": [[0.07, 0.09], [0.33, 0.09], [0.33, 0.25], [0.07, 0.25]],
+        "motion": "bob",
+        "amplitudeDeg": 2,
+        "speed": 2.8,
+        "phase": 0,
+        "bobY": 7
+      }
+    ]
+  },
+  {
+    "id": "princess-panda",
+    "title": "아기 판다와 공주",
+    "category": "animal",
+    "image": "./templates/princess-panda.png",
+    "effect": "petals",
+    "description": "큰 리본을 맨 귀여운 아기 판다와 대나무 숲에서 놀아요",
+    "parts": [
+      {
+        "id": "left-arm",
+        "pivot": [0.39, 0.54],
+        "polygon": [[0.41, 0.52], [0.24, 0.61], [0.27, 0.67], [0.40, 0.59]],
+        "motion": "wave",
+        "amplitudeDeg": 14,
+        "speed": 6.2,
+        "phase": 0
+      },
+      {
+        "id": "princess-skirt",
+        "pivot": [0.49, 0.59],
+        "polygon": [[0.19, 0.59], [0.64, 0.59], [0.64, 0.96], [0.19, 0.96]],
+        "motion": "sway",
+        "amplitudeDeg": 2.2,
+        "speed": 4.0,
+        "phase": 0
+      },
+      {
+        "id": "panda-head",
+        "pivot": [0.73, 0.72],
+        "polygon": [[0.60, 0.54], [0.87, 0.54], [0.87, 0.75], [0.60, 0.75]],
+        "motion": "sway",
+        "amplitudeDeg": 5,
+        "speed": 4.5,
+        "phase": 0.6
+      }
+    ]
+  },
+  {
+    "id": "princess-deer",
+    "title": "아기 사슴과 공주",
+    "category": "animal",
+    "image": "./templates/princess-deer.png",
+    "effect": "butterflies",
+    "description": "꽃 화관을 쓴 귀여운 아기 사슴과 나비 숲을 산책해요",
+    "parts": [
+      {
+        "id": "left-arm",
+        "pivot": [0.32, 0.55],
+        "polygon": [[0.34, 0.52], [0.17, 0.61], [0.21, 0.68], [0.34, 0.60]],
+        "motion": "wave",
+        "amplitudeDeg": 14,
+        "speed": 6.2,
+        "phase": 0
+      },
+      {
+        "id": "princess-skirt",
+        "pivot": [0.43, 0.60],
+        "polygon": [[0.13, 0.60], [0.64, 0.60], [0.66, 0.96], [0.12, 0.96]],
+        "motion": "sway",
+        "amplitudeDeg": 2.2,
+        "speed": 4.0,
+        "phase": 0
+      },
+      {
+        "id": "deer-tail",
+        "pivot": [0.85, 0.72],
+        "polygon": [[0.82, 0.65], [0.90, 0.65], [0.90, 0.76], [0.82, 0.76]],
+        "motion": "wave",
+        "amplitudeDeg": 16,
+        "speed": 7.0,
+        "phase": 0.4
+      },
+      {
+        "id": "butterfly-top-right",
+        "pivot": [0.73, 0.25],
+        "polygon": [[0.66, 0.18], [0.80, 0.18], [0.80, 0.32], [0.66, 0.32]],
+        "motion": "bob",
+        "amplitudeDeg": 9,
+        "speed": 5.8,
+        "phase": 0,
+        "bobY": 8
+      }
+    ]
+  },
+  {
+    "id": "princess-penguin",
+    "title": "아기 펭귄과 공주",
+    "category": "animal",
+    "image": "./templates/princess-penguin.png",
+    "effect": "snow",
+    "description": "왕관과 목도리를 한 아기 펭귄과 눈꽃 썰매 놀이를 해요",
+    "parts": [
+      {
+        "id": "left-arm",
+        "pivot": [0.38, 0.54],
+        "polygon": [[0.40, 0.51], [0.25, 0.61], [0.30, 0.69], [0.40, 0.60]],
+        "motion": "wave",
+        "amplitudeDeg": 14,
+        "speed": 6.0,
+        "phase": 0
+      },
+      {
+        "id": "coat-skirt",
+        "pivot": [0.49, 0.60],
+        "polygon": [[0.29, 0.60], [0.65, 0.60], [0.66, 0.85], [0.28, 0.85]],
+        "motion": "sway",
+        "amplitudeDeg": 2.4,
+        "speed": 4.2,
+        "phase": 0
+      },
+      {
+        "id": "penguin-right-wing",
+        "pivot": [0.83, 0.77],
+        "polygon": [[0.81, 0.74], [0.91, 0.74], [0.91, 0.87], [0.81, 0.87]],
+        "motion": "wave",
+        "amplitudeDeg": 16,
+        "speed": 6.5,
+        "phase": 0.4
+      },
+      {
+        "id": "snowflake-top-right",
+        "pivot": [0.78, 0.18],
+        "polygon": [[0.71, 0.12], [0.84, 0.12], [0.84, 0.25], [0.71, 0.25]],
+        "motion": "wave",
+        "amplitudeDeg": 14,
+        "speed": 3.8,
+        "phase": 0
+      }
+    ]
+  },
+  {
+    "id": "princess-dolphin",
+    "title": "돌고래 친구와 공주",
+    "category": "animal",
+    "image": "./templates/princess-dolphin.png",
+    "effect": "bubbles",
+    "description": "파도 위로 신나게 점프하는 아기 돌고래 친구와 인사를 나눠요",
+    "parts": [
+      {
+        "id": "left-arm",
+        "pivot": [0.24, 0.54],
+        "polygon": [[0.26, 0.51], [0.09, 0.61], [0.13, 0.68], [0.26, 0.59]],
+        "motion": "wave",
+        "amplitudeDeg": 14,
+        "speed": 6.2,
+        "phase": 0
+      },
+      {
+        "id": "wave-arm",
+        "pivot": [0.42, 0.53],
+        "polygon": [[0.40, 0.42], [0.56, 0.42], [0.56, 0.59], [0.40, 0.59]],
+        "motion": "wave",
+        "amplitudeDeg": 16,
+        "speed": 6.8,
+        "phase": 0.4
+      },
+      {
+        "id": "princess-skirt",
+        "pivot": [0.34, 0.61],
+        "polygon": [[0.07, 0.61], [0.56, 0.61], [0.57, 0.96], [0.06, 0.96]],
+        "motion": "sway",
+        "amplitudeDeg": 2.4,
+        "speed": 4.2,
+        "phase": 0
+      },
+      {
+        "id": "dolphin",
+        "pivot": [0.74, 0.60],
+        "polygon": [[0.55, 0.38], [0.93, 0.38], [0.93, 0.84], [0.55, 0.84]],
+        "motion": "bob",
+        "amplitudeDeg": 6,
+        "speed": 4.8,
+        "phase": 0.8,
+        "bobY": 10
+      }
+    ]
+  },
+  {
+    "id": "princess-bear",
+    "title": "아기 곰돌이와 공주",
+    "category": "animal",
+    "image": "./templates/princess-bear.png",
+    "effect": "butterflies",
+    "description": "달콤한 꿀단지를 안은 귀여운 아기 곰돌이와 꽃밭에서 놀아요",
+    "parts": [
+      {
+        "id": "left-arm",
+        "pivot": [0.39, 0.54],
+        "polygon": [[0.41, 0.52], [0.24, 0.61], [0.27, 0.67], [0.40, 0.59]],
+        "motion": "wave",
+        "amplitudeDeg": 14,
+        "speed": 6.2,
+        "phase": 0
+      },
+      {
+        "id": "princess-skirt",
+        "pivot": [0.48, 0.59],
+        "polygon": [[0.19, 0.59], [0.64, 0.59], [0.64, 0.96], [0.19, 0.96]],
+        "motion": "sway",
+        "amplitudeDeg": 2.2,
+        "speed": 4.0,
+        "phase": 0
+      },
+      {
+        "id": "honeybee",
+        "pivot": [0.84, 0.34],
+        "polygon": [[0.77, 0.27], [0.91, 0.27], [0.91, 0.41], [0.77, 0.41]],
+        "motion": "bob",
+        "amplitudeDeg": 10,
+        "speed": 6.5,
+        "phase": 0,
+        "bobY": 9
+      }
+    ]
   }
 ]

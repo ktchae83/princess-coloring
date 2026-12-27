@@ -44,11 +44,11 @@ test.describe('프린세스 컬러링 E2E', () => {
     await waitForTemplateReady(page);
   });
 
-  test('초기 로드 시 20개 도안, 36색 팔레트, 8종 도구가 정상 표시된다', async ({ page }) => {
+  test('초기 로드 시 40개 도안, 36색 팔레트, 8종 도구가 정상 표시된다', async ({ page }) => {
     const pageErrors: Error[] = [];
     page.on('pageerror', (err) => pageErrors.push(err));
 
-    await expect(page.locator('.template-index-badge')).toHaveText('1 / 20');
+    await expect(page.locator('.template-index-badge')).toHaveText('1 / 40');
     await expect(page.locator('.palette-grid-6x6 .color-swatch-btn')).toHaveCount(36);
     await expect(page.locator('.tools-grid .tool-btn')).toHaveCount(8);
     await expect(page.getByRole('button', { name: '뒤로 가기' })).toBeDisabled();
@@ -57,18 +57,18 @@ test.describe('프린세스 컬러링 E2E', () => {
 
   test('이전/다음 버튼 및 도안 선택 모달(카테고리 필터)로 도안을 전환할 수 있다', async ({ page }) => {
     await page.getByRole('button', { name: '다음 도안' }).click();
-    await expect(page.locator('.template-index-badge')).toHaveText('2 / 20');
+    await expect(page.locator('.template-index-badge')).toHaveText('2 / 40');
 
     await page.getByRole('button', { name: '이전 도안' }).click();
-    await expect(page.locator('.template-index-badge')).toHaveText('1 / 20');
+    await expect(page.locator('.template-index-badge')).toHaveText('1 / 40');
 
     await page.getByRole('button', { name: '도안 고르기' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog.locator('.template-card')).toHaveCount(20);
+    await expect(dialog.locator('.template-card')).toHaveCount(40);
 
     await dialog.getByRole('tab', { name: /동물친구/ }).click();
-    await expect(dialog.locator('.template-card')).toHaveCount(5);
+    await expect(dialog.locator('.template-card')).toHaveCount(10);
 
     const firstFilteredCard = dialog.locator('.template-card').first();
     const selectedTitle = await firstFilteredCard.locator('.template-card-title').innerText();
