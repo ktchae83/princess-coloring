@@ -129,29 +129,65 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
       onAutoSave(encodeCanvasForStorage(canvas));
     }, [encodeCanvasForStorage, onAutoSave]);
 
-    const compositeMaskedStroke = useCallback((mainCtx: CanvasRenderingContext2D) => {
-      const baseCanvas = strokeBaseCanvasRef.current;
-      const strokeLayer = strokeLayerCanvasRef.current;
-      const clippedCanvas = clippedStrokeCanvasRef.current;
-      const maskCanvas = activeRegionMaskRef.current;
-      if (!baseCanvas || !strokeLayer || !clippedCanvas || !maskCanvas) return;
+    const compositeMaskedStroke = useCallback(
+      (
+        mainCtx: CanvasRenderingContext2D,
+        from?: StrokePoint,
+        to?: StrokePoint,
+        margin = CANVAS_SIZE
+      ) => {
+        const baseCanvas = strokeBaseCanvasRef.current;
+        const strokeLayer = strokeLayerCanvasRef.current;
+        const clippedCanvas = clippedStrokeCanvasRef.current;
+        const maskCanvas = activeRegionMaskRef.current;
+        if (!baseCanvas || !strokeLayer || !clippedCanvas || !maskCanvas) return;
 
-      const clipCtx = clippedCanvas.getContext('2d');
-      if (!clipCtx) return;
+        const clipCtx = clippedCanvas.getContext('2d');
+        if (!clipCtx) return;
 
-      // 1. 이번 획에서 현재 닫힌 영역(maskCanvas) 내부 픽셀만 추출
-      clipCtx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-      clipCtx.globalCompositeOperation = 'source-over';
-      clipCtx.drawImage(strokeLayer, 0, 0);
-      clipCtx.globalCompositeOperation = 'destination-in';
-      clipCtx.drawImage(maskCanvas, 0, 0);
-      clipCtx.globalCompositeOperation = 'source-over';
+        let x = 0;
+        let y = 0;
+        let w = CANVAS_SIZE;
+        let h = CANVAS_SIZE;
 
-      // 2. 기존 캔버스 + 클리핑된 획을 본 캔버스에 합성
-      mainCtx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-      mainCtx.drawImage(baseCanvas, 0, 0);
-      mainCtx.drawImage(clippedCanvas, 0, 0);
-    }, []);
+        if (from && to) {
+          const left = Math.max(0, Math.floor(Math.min(from.x, to.x) - margin));
+          const top = Math.max(0, Math.floor(Math.min(from.y, to.y) - margin));
+          const right = Math.min(CANVAS_SIZE, Math.ceil(Math.max(from.x, to.x) + margin));
+          const bottom = Math.min(CANVAS_SIZE, Math.ceil(Math.max(from.y, to.y) + margin));
+          x = left;
+          y = top;
+          w = right - left;
+          h = bottom - top;
+          if (w <= 0 || h <= 0) return;
+        }
+
+        // 1. 이번 획의 변경 영역(Dirty Rect)만 현재 닫힌 영역(maskCanvas) 내부 픽셀로 추출
+        clipCtx.clearRect(x, y, w, h);
+        clipCtx.globalCompositeOperation = 'source-over';
+        clipCtx.drawImage(strokeLayer, x, y, w, h, x, y, w, h);
+        clipCtx.globalCompositeOperation = 'destination-in';
+        clipCtx.drawImage(maskCanvas, x, y, w, h, x, y, w, h);
+        clipCtx.globalCompositeOperation = 'source-over';
+
+        // 2. 기존 캔버스 + 클리핑된 획을 변경 영역에만 합성
+        mainCtx.clearRect(x, y, w, h);
+        mainCtx.drawImage(baseCanvas, x, y, w, h, x, y, w, h);
+        mainCtx.drawImage(clippedCanvas, x, y, w, h, x, y, w, h);
+      },
+      []
+    );
+
+    const getStrokeDirtyMargin = useCallback(
+      (tool: ToolType, radius: number): number => {
+        const diameter = radius * 2;
+        if (tool === 'spray') return Math.ceil(diameter * 1.05 + 8);
+        if (tool === 'glitter') return Math.ceil(diameter * 1.15 + 28);
+        if (tool === 'crayon') return Math.ceil(diameter * 0.75 + 6);
+        return Math.ceil(radius + 6);
+      },
+      []
+    );
 
     // 도안 전환 시 캔버스 및 Undo 스택 초기화
     useEffect(() => {
@@ -357,7 +393,12 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
               brushRadius * 2,
               strokeStateRef.current
             );
-            compositeMaskedStroke(ctx);
+            compositeMaskedStroke(
+              ctx,
+              pt,
+              pt,
+              getStrokeDirtyMargin(activeTool, brushRadius)
+            );
             return;
           }
         }
@@ -398,7 +439,12 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
             brushRadius * 2,
             strokeStateRef.current
           );
-          compositeMaskedStroke(ctx);
+          compositeMaskedStroke(
+            ctx,
+            lastPointRef.current,
+            currentPt,
+            getStrokeDirtyMargin(activeTool, brushRadius)
+          );
           lastPointRef.current = currentPt;
           return;
         }
