@@ -92,6 +92,37 @@ export const App: React.FC = () => {
     }, 2200);
   }, []);
 
+  // 모바일/태블릿 브라우저의 페이지 전체 핀치 줌 차단 (캔버스 내부 전용 줌만 허용)
+  useEffect(() => {
+    const preventGesture = (e: Event) => {
+      e.preventDefault();
+    };
+    const preventMultiTouchZoom = (e: TouchEvent) => {
+      if (e.touches.length >= 2) {
+        e.preventDefault();
+      }
+    };
+    const preventCtrlWheelZoom = (e: WheelEvent) => {
+      if (e.ctrlKey) {
+        e.preventDefault();
+      }
+    };
+
+    document.addEventListener('gesturestart', preventGesture, { passive: false });
+    document.addEventListener('gesturechange', preventGesture, { passive: false });
+    document.addEventListener('gestureend', preventGesture, { passive: false });
+    document.addEventListener('touchmove', preventMultiTouchZoom, { passive: false });
+    window.addEventListener('wheel', preventCtrlWheelZoom, { passive: false });
+
+    return () => {
+      document.removeEventListener('gesturestart', preventGesture);
+      document.removeEventListener('gesturechange', preventGesture);
+      document.removeEventListener('gestureend', preventGesture);
+      document.removeEventListener('touchmove', preventMultiTouchZoom);
+      window.removeEventListener('wheel', preventCtrlWheelZoom);
+    };
+  }, []);
+
   // templates.json 메타데이터 및 localStorage 저장 목록 초기 로드
   useEffect(() => {
     fetch(`./templates/templates.json?t=${Date.now()}`, { cache: 'no-store' })

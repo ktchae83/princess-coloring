@@ -48,7 +48,7 @@ princess-coloring/
 │   │   └── PuppetCanvas.tsx             # 움직이는 파츠 애니메이션 캔버스
 │   └── utils/                           # drawingEngine, floodFill, storage, backup, exportImage, sound, speech, templatePreloader
 └── e2e/
-    ├── coloring.spec.ts                 # 핵심 사용자 시나리오 E2E 테스트 (8개 케이스)
+    ├── coloring.spec.ts                 # 핵심 사용자 시나리오 E2E 테스트 (9개 케이스)
     └── spec-contract.spec.ts            # spec.md 불변 계약 교차 검증 테스트
 ```
 
@@ -69,6 +69,10 @@ princess-coloring/
 - 선 안쪽 잠금(`isRegionLockOn`) 기본값은 `true`이며, `LOCKABLE_BRUSH_TOOLS` 5종(`brush`, `crayon`, `spray`, `glitter`, `rainbow`)에 적용된다.
 - 스티커 목록: `STICKER_LIST` **8종** (4×2 그리드)
 - 붓 굵기: `BRUSH_SIZES` **3단계** (`thin`, `medium`, `thick`)
+- 페이지 전체 확대 차단 및 캔버스 내부 전용 핀치 줌·팬:
+  - 전역(`src/App.tsx`, `src/index.css`)에서 `gesturestart`/`gesturechange`/`gestureend`, 2손가락 `touchmove`, `ctrl+wheel` 브라우저 확대를 차단하고 `html, body, #root`에 `touch-action: none`을 적용한다 (스크롤이 필요한 모달 목록·모바일 도구 패널은 `touch-action: pan-y` 유지).
+  - 색칠 영역(`ColoringCanvas.tsx`) 내부에서만 두 손가락 핀치 줌(`MIN_ZOOM = 1`, `MAX_ZOOM = 3.5`) 및 드래그 이동(팬)을 지원하며, 핀치 시작 시 첫 손가락으로 찍힌 진행 중 획을 자동 취소한다.
+  - 확대 상태에서는 `"원래 크기로"` 원터치 복구 버튼을 표시하며, 도안 전환 및 마법 애니메이션 재생 시 자동으로 100%로 복원한다.
 
 ### 3.3 자동 저장, 초기화 및 마법 갤러리
 - 작업 내용은 `localStorage`에 자동 저장되며(용량 초과 시 WebP/JPEG 경량 압축 폴백), 새로고침 후에도 복원된다.

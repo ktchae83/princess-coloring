@@ -268,4 +268,151 @@ test.describe('프린세스 컬러링 E2E', () => {
     expect(download.suggestedFilename()).toMatch(/^공주컬러링_.+\.png$/);
     await expect(page.getByRole('status')).toContainText('사진으로 저장했어요');
   });
+
+  test('색칠 영역 내부 두 손가락 핀치 확대/축소, 원래 크기로 복구 및 도안 전환 시 줌 초기화가 동작한다', async ({
+    page,
+  }) => {
+    const frame = page.locator('.canvas-frame');
+    const resetZoomBtn = page.getByRole('button', { name: '원래 크기로' });
+
+    await expect(frame).toHaveAttribute('data-zoom-scale', '1.00');
+    await expect(resetZoomBtn).toBeHidden();
+
+    // 0. 캔버스 바깥에서 발생하는 브라우저 레벨 확대 제스처(ctrl+wheel)가 차단됨
+    const pageWheelBlocked = await page.evaluate(() => {
+      const wheelEvt = new WheelEvent('wheel', {
+        bubbles: true,
+        cancelable: true,
+        ctrlKey: true,
+        deltaY: -100,
+      });
+      window.dispatchEvent(wheelEvt);
+      return wheelEvt.defaultPrevented;
+    });
+    expect(pageWheelBlocked).toBe(true);
+
+    // 1. 두 손가락 핀치 아웃(확대) 시 캔버스 내부만 확대되고 의도치 않은 점이 남지 않음
+    await page.evaluate(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>('.drawing-canvas-layer');
+      if (!canvas) throw new Error('Drawing canvas not found');
+      const rect = canvas.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+
+      const dispatch = (type: string, pointerId: number, x: number, y: number) => {
+        canvas.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerId,
+            pointerType: 'touch',
+            isPrimary: pointerId === 1,
+            clientX: x,
+            clientY: y,
+          })
+        );
+      };
+
+      dispatch('pointerdown', 1, cx - 30, cy);
+      dispatch('pointerdown', 2, cx + 30, cy);
+      dispatch('pointermove', 1, cx - 75, cy);
+      dispatch('pointermove', 2, cx + 75, cy);
+      dispatch('pointerup', 1, cx - 75, cy);
+      dispatch('pointerup', 2, cx + 75, cy);
+    });
+
+    await expect(resetZoomBtn).toBeVisible();
+    const zoomedScale = Number(await frame.getAttribute('data-zoom-scale'));
+    expect(zoomedScale).toBeGreaterThan(2.0);
+    expect(await countNonWhitePixels(page)).toBe(0);
+    await expect(page.getByRole('button', { name: '뒤로 가기' })).toBeDisabled();
+
+    // 2. 확대된 상태에서도 보이는 색칠 프레임 내부에서 1손가락 색칠이 정상 동작
+    await page.getByRole('button', { name: '굵게' }).click();
+    const frameBox = await frame.boundingBox();
+    if (!frameBox) throw new Error('Canvas frame bounding box not found');
+    await page.mouse.move(frameBox.x + frameBox.width * 0.45, frameBox.y + frameBox.height * 0.45);
+    await page.mouse.down();
+    await page.mouse.move(frameBox.x + frameBox.width * 0.55, frameBox.y + frameBox.height * 0.55, {
+      steps: 6,
+    });
+    await page.mouse.up();
+    expect(await countNonWhitePixels(page)).toBeGreaterThan(0);
+
+    // 3. 색칠 영역에서 두 손가락 핀치 인(축소)으로 100%까지 축소 가능
+    await page.evaluate(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>('.drawing-canvas-layer');
+      const frameEl = document.querySelector<HTMLElement>('.canvas-frame');
+      if (!canvas || !frameEl) throw new Error('Canvas or frame not found');
+      const rect = frameEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+
+      const dispatch = (type: string, pointerId: number, x: number, y: number) => {
+        canvas.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerId,
+            pointerType: 'touch',
+            isPrimary: pointerId === 3,
+            clientX: x,
+            clientY: y,
+          })
+        );
+      };
+
+      dispatch('pointerdown', 3, cx - 100, cy);
+      dispatch('pointerdown', 4, cx + 100, cy);
+      dispatch('pointermove', 3, cx - 25, cy);
+      dispatch('pointermove', 4, cx + 25, cy);
+      dispatch('pointerup', 3, cx - 25, cy);
+      dispatch('pointerup', 4, cx + 25, cy);
+    });
+
+    await expect(frame).toHaveAttribute('data-zoom-scale', '1.00');
+    await expect(resetZoomBtn).toBeHidden();
+
+    // 4. 다시 확대 후 '원래 크기로' 버튼으로 즉시 복구 및 도안 전환 시 초기화 확인
+    await page.evaluate(() => {
+      const frameEl = document.querySelector<HTMLElement>('.canvas-frame');
+      if (!frameEl) throw new Error('Frame not found');
+      const rect = frameEl.getBoundingClientRect();
+      frameEl.dispatchEvent(
+        new WheelEvent('wheel', {
+          bubbles: true,
+          cancelable: true,
+          ctrlKey: true,
+          deltaY: -80,
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + rect.height / 2,
+        })
+      );
+    });
+    await expect(resetZoomBtn).toBeVisible();
+    await resetZoomBtn.click();
+    await expect(frame).toHaveAttribute('data-zoom-scale', '1.00');
+    await expect(resetZoomBtn).toBeHidden();
+
+    // 확대 상태에서 다음 도안 이동 시 자동 100% 복원
+    await page.evaluate(() => {
+      const frameEl = document.querySelector<HTMLElement>('.canvas-frame');
+      if (!frameEl) throw new Error('Frame not found');
+      const rect = frameEl.getBoundingClientRect();
+      frameEl.dispatchEvent(
+        new WheelEvent('wheel', {
+          bubbles: true,
+          cancelable: true,
+          ctrlKey: true,
+          deltaY: -80,
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + rect.height / 2,
+        })
+      );
+    });
+    await expect(resetZoomBtn).toBeVisible();
+    await page.getByRole('button', { name: '다음 도안' }).click();
+    await expect(frame).toHaveAttribute('data-zoom-scale', '1.00');
+    await expect(resetZoomBtn).toBeHidden();
+  });
 });

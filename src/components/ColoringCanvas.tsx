@@ -45,6 +45,23 @@ interface ColoringCanvasProps {
   onAutoSave: (dataUrl: string) => void;
 }
 
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 3.5;
+const ZOOM_SNAP_THRESHOLD = 1.02;
+
+interface CanvasViewTransform {
+  scale: number;
+  x: number;
+  y: number;
+}
+
+interface PinchSession {
+  startDist: number;
+  startScale: number;
+  anchorContentX: number;
+  anchorContentY: number;
+}
+
 function createOffscreenCanvas(): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = CANVAS_SIZE;
@@ -68,9 +85,22 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
     },
     ref
   ) => {
+    const canvasFrameRef = useRef<HTMLDivElement | null>(null);
     const drawingCanvasRef = useRef<HTMLCanvasElement | null>(null);
     const outlineImgRef = useRef<HTMLImageElement | null>(null);
     const outlineDataRef = useRef<ImageData | null>(null);
+
+    // 캔버스 내부 전용 핀치 줌·팬 상태
+    const [viewTransform, setViewTransform] = useState<CanvasViewTransform>({
+      scale: 1,
+      x: 0,
+      y: 0,
+    });
+    const viewTransformRef = useRef<CanvasViewTransform>({ scale: 1, x: 0, y: 0 });
+    const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+    const activeDrawPointerIdRef = useRef<number | null>(null);
+    const pinchSessionRef = useRef<PinchSession | null>(null);
+    const wasPinchingRef = useRef<boolean>(false);
 
     // 선 안쪽 잠금(마법 붓)용 재사용 오프스크린 버퍼
     const strokeBaseCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -92,6 +122,126 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
 
     const brushRadius =
       BRUSH_SIZES.find((b) => b.key === activeSizeKey)?.radius ?? 11;
+
+    const clampViewTransform = useCallback(
+      (scale: number, x: number, y: number): CanvasViewTransform => {
+        const clampedScale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, scale));
+        if (clampedScale <= MIN_ZOOM) {
+          return { scale: 1, x: 0, y: 0 };
+        }
+        const frame = canvasFrameRef.current;
+        if (!frame) {
+          return { scale: clampedScale, x: 0, y: 0 };
+        }
+        const minX = frame.clientWidth * (1 - clampedScale);
+        const minY = frame.clientHeight * (1 - clampedScale);
+        return {
+          scale: clampedScale,
+          x: Math.min(0, Math.max(minX, x)),
+          y: Math.min(0, Math.max(minY, y)),
+        };
+      },
+      []
+    );
+
+    const applyViewTransform = useCallback((next: CanvasViewTransform) => {
+      viewTransformRef.current = next;
+      setViewTransform(next);
+    }, []);
+
+    const resetZoom = useCallback(() => {
+      applyViewTransform({ scale: 1, x: 0, y: 0 });
+    }, [applyViewTransform]);
+
+    const getFrameLocalPoint = useCallback((clientX: number, clientY: number) => {
+      const frame = canvasFrameRef.current;
+      if (!frame) return { x: 0, y: 0 };
+      const rect = frame.getBoundingClientRect();
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }, []);
+
+    const beginPinchSession = useCallback(() => {
+      const pts = Array.from(activePointersRef.current.values());
+      if (pts.length < 2) return;
+      const p1 = getFrameLocalPoint(pts[0].x, pts[0].y);
+      const p2 = getFrameLocalPoint(pts[1].x, pts[1].y);
+      const dist = Math.max(Math.hypot(p2.x - p1.x, p2.y - p1.y), 1);
+      const midX = (p1.x + p2.x) / 2;
+      const midY = (p1.y + p2.y) / 2;
+      const current = viewTransformRef.current;
+      pinchSessionRef.current = {
+        startDist: dist,
+        startScale: current.scale,
+        anchorContentX: (midX - current.x) / current.scale,
+        anchorContentY: (midY - current.y) / current.scale,
+      };
+      wasPinchingRef.current = true;
+    }, [getFrameLocalPoint]);
+
+    const cancelActiveStroke = useCallback(() => {
+      if (!isDrawingRef.current) return;
+      const canvas = drawingCanvasRef.current;
+      const ctx = canvas?.getContext('2d');
+      const prev = undoStackRef.current.pop();
+      if (ctx && prev) {
+        ctx.putImageData(prev, 0, 0);
+      }
+      onHistoryChange(undoStackRef.current.length);
+      isDrawingRef.current = false;
+      activeDrawPointerIdRef.current = null;
+      lastPointRef.current = null;
+      activeRegionMaskRef.current = null;
+    }, [onHistoryChange]);
+
+    // 마법 애니메이션 재생 시 100% 원래 크기로 복원
+    useEffect(() => {
+      if (isMagicPlaying) {
+        resetZoom();
+      }
+    }, [isMagicPlaying, resetZoom]);
+
+    // 화면 크기 변경(회전 등) 시 확대 위치 경계 재보정
+    useEffect(() => {
+      const handleResize = () => {
+        const cur = viewTransformRef.current;
+        if (cur.scale > MIN_ZOOM) {
+          applyViewTransform(clampViewTransform(cur.scale, cur.x, cur.y));
+        }
+      };
+      window.addEventListener('resize', handleResize);
+      return () => window.removeEventListener('resize', handleResize);
+    }, [applyViewTransform, clampViewTransform]);
+
+    // 트랙패드 핀치 / Ctrl+휠 줌 지원 (캔버스 내부 전용)
+    useEffect(() => {
+      const frame = canvasFrameRef.current;
+      if (!frame) return;
+
+      const handleWheel = (e: WheelEvent) => {
+        if (!e.ctrlKey) return;
+        e.preventDefault();
+        const rect = frame.getBoundingClientRect();
+        const localX = e.clientX - rect.left;
+        const localY = e.clientY - rect.top;
+        const current = viewTransformRef.current;
+        const factor = Math.exp(-e.deltaY * 0.01);
+        const rawScale = current.scale * factor;
+
+        if (rawScale <= ZOOM_SNAP_THRESHOLD && e.deltaY > 0) {
+          resetZoom();
+          return;
+        }
+        const nextScale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, rawScale));
+        const anchorX = (localX - current.x) / current.scale;
+        const anchorY = (localY - current.y) / current.scale;
+        const nextX = localX - anchorX * nextScale;
+        const nextY = localY - anchorY * nextScale;
+        applyViewTransform(clampViewTransform(nextScale, nextX, nextY));
+      };
+
+      frame.addEventListener('wheel', handleWheel, { passive: false });
+      return () => frame.removeEventListener('wheel', handleWheel);
+    }, [applyViewTransform, clampViewTransform, resetZoom]);
 
     const fillWhiteBackground = useCallback((ctx: CanvasRenderingContext2D) => {
       ctx.save();
@@ -201,6 +351,7 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
         hasHydratedSavedRef.current = false;
         undoStackRef.current = [];
         activeRegionMaskRef.current = null;
+        resetZoom();
         onHistoryChange(0);
         fillWhiteBackground(ctx);
       }
@@ -215,7 +366,7 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
         };
         savedImg.src = initialDataUrl;
       }
-    }, [template.id, initialDataUrl, fillWhiteBackground, onHistoryChange]);
+    }, [template.id, initialDataUrl, fillWhiteBackground, onHistoryChange, resetZoom]);
 
     const extractOutlineData = useCallback((img: HTMLImageElement) => {
       if (!img.complete || img.naturalWidth === 0) return;
@@ -308,6 +459,25 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       if (!ctx) return;
 
+      activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {
+        // 합성 이벤트 환경에서는 setPointerCapture를 건너뜀
+      }
+
+      // 두 손가락 이상 터치 시 드로잉을 중단하고 캔버스 핀치 줌·팬 모드로 전환
+      if (activePointersRef.current.size >= 2) {
+        cancelActiveStroke();
+        beginPinchSession();
+        return;
+      }
+
+      // 핀치 종료 직후 남은 손가락으로 의도치 않은 선이 그어지지 않도록 보호
+      if (wasPinchingRef.current) {
+        return;
+      }
+
       const pt = getCanvasPoint(e);
 
       // 1. 페인트통(영역 채우기)
@@ -345,9 +515,9 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
       }
 
       // 3. 브러시류 / 지우개 드로잉 시작
-      canvas.setPointerCapture(e.pointerId);
       pushUndoSnapshot();
       isDrawingRef.current = true;
+      activeDrawPointerIdRef.current = e.pointerId;
       lastPointRef.current = pt;
 
       // 선 안쪽 잠금(마법 붓) 활성화 여부 판별
@@ -418,7 +588,39 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
     };
 
     const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-      if (!isDrawingRef.current || !lastPointRef.current) return;
+      if (activePointersRef.current.has(e.pointerId)) {
+        activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+
+      // 두 손가락 핀치 줌·팬 처리
+      if (activePointersRef.current.size >= 2 && pinchSessionRef.current) {
+        e.preventDefault();
+        const pts = Array.from(activePointersRef.current.values());
+        const p1 = getFrameLocalPoint(pts[0].x, pts[0].y);
+        const p2 = getFrameLocalPoint(pts[1].x, pts[1].y);
+        const dist = Math.max(Math.hypot(p2.x - p1.x, p2.y - p1.y), 1);
+        const midX = (p1.x + p2.x) / 2;
+        const midY = (p1.y + p2.y) / 2;
+        const session = pinchSessionRef.current;
+
+        const nextScale = Math.min(
+          MAX_ZOOM,
+          Math.max(MIN_ZOOM, session.startScale * (dist / session.startDist))
+        );
+        const nextX = midX - session.anchorContentX * nextScale;
+        const nextY = midY - session.anchorContentY * nextScale;
+        applyViewTransform(clampViewTransform(nextScale, nextX, nextY));
+        return;
+      }
+
+      if (wasPinchingRef.current) return;
+      if (
+        !isDrawingRef.current ||
+        activeDrawPointerIdRef.current !== e.pointerId ||
+        !lastPointRef.current
+      ) {
+        return;
+      }
       e.preventDefault();
       const canvas = drawingCanvasRef.current;
       if (!canvas) return;
@@ -463,47 +665,93 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
     };
 
     const handlePointerUpOrCancel = (e: React.PointerEvent<HTMLCanvasElement>) => {
-      if (!isDrawingRef.current) return;
+      activePointersRef.current.delete(e.pointerId);
+
+      if (pinchSessionRef.current) {
+        if (activePointersRef.current.size >= 2) {
+          beginPinchSession();
+        } else {
+          pinchSessionRef.current = null;
+          if (viewTransformRef.current.scale <= ZOOM_SNAP_THRESHOLD) {
+            resetZoom();
+          }
+        }
+      }
+
+      if (activePointersRef.current.size === 0) {
+        wasPinchingRef.current = false;
+      }
+
+      if (!isDrawingRef.current || activeDrawPointerIdRef.current !== e.pointerId) return;
       e.preventDefault();
       isDrawingRef.current = false;
+      activeDrawPointerIdRef.current = null;
       lastPointRef.current = null;
       activeRegionMaskRef.current = null;
       triggerSave();
     };
 
+    const isZoomed = viewTransform.scale > 1.01;
+
     return (
       <main className="canvas-stage">
-        <div className={`canvas-frame ${isMagicPlaying ? 'magic-alive' : ''}`}>
-          {/* 하단 레이어: 아이가 색칠하는 드로잉 캔버스 */}
-          <canvas
-            ref={drawingCanvasRef}
-            width={CANVAS_SIZE}
-            height={CANVAS_SIZE}
-            className="drawing-canvas-layer"
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUpOrCancel}
-            onPointerCancel={handlePointerUpOrCancel}
-          />
+        <div
+          ref={canvasFrameRef}
+          className={`canvas-frame ${isMagicPlaying ? 'magic-alive' : ''}`}
+          data-zoom-scale={viewTransform.scale.toFixed(2)}
+        >
+          <div
+            className="canvas-viewport"
+            style={{
+              transform: `translate3d(${viewTransform.x}px, ${viewTransform.y}px, 0) scale(${viewTransform.scale})`,
+            }}
+          >
+            {/* 하단 레이어: 아이가 색칠하는 드로잉 캔버스 */}
+            <canvas
+              ref={drawingCanvasRef}
+              width={CANVAS_SIZE}
+              height={CANVAS_SIZE}
+              className="drawing-canvas-layer"
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUpOrCancel}
+              onPointerCancel={handlePointerUpOrCancel}
+            />
 
-          {/* 상단 레이어: 흑백 외곽선 도안 PNG (mix-blend-mode: multiply) */}
-          <img
-            key={template.image}
-            ref={outlineImgRef}
-            src={template.image}
-            alt={template.title}
-            className="outline-image-layer"
-            draggable={false}
-            onLoad={(e) => extractOutlineData(e.currentTarget)}
-          />
+            {/* 상단 레이어: 흑백 외곽선 도안 PNG (mix-blend-mode: multiply) */}
+            <img
+              key={template.image}
+              ref={outlineImgRef}
+              src={template.image}
+              alt={template.title}
+              className="outline-image-layer"
+              draggable={false}
+              onLoad={(e) => extractOutlineData(e.currentTarget)}
+            />
 
-          {/* 관절 애니메이션 레이어: 그림 전체가 아닌 팔·다리·꼬리 부위만 움직임 */}
-          <PuppetCanvas
-            isPlaying={isMagicPlaying}
-            drawingCanvas={drawingCanvasRef.current}
-            outlineImage={outlineImgRef.current}
-            parts={template.parts}
-          />
+            {/* 관절 애니메이션 레이어: 그림 전체가 아닌 팔·다리·꼬리 부위만 움직임 */}
+            <PuppetCanvas
+              isPlaying={isMagicPlaying}
+              drawingCanvas={drawingCanvasRef.current}
+              outlineImage={outlineImgRef.current}
+              parts={template.parts}
+            />
+          </div>
+
+          {isZoomed && !isMagicPlaying && (
+            <button
+              type="button"
+              className="canvas-zoom-reset-btn"
+              onClick={() => {
+                playSoundEffect('pop');
+                resetZoom();
+              }}
+              aria-label="원래 크기로"
+            >
+              <span aria-hidden="true">🔍</span>
+              <span>원래 크기로 ({Math.round(viewTransform.scale * 100)}%)</span>
+            </button>
+          )}
 
           {!isTemplateLoaded && (
             <div className="canvas-loading-overlay">

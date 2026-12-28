@@ -127,4 +127,25 @@ test.describe('spec.md 불변 계약 검증', () => {
     expect(BACKUP_APP_ID).toBe(appId);
     expect(BACKUP_SCHEMA_VERSION).toBe(Number(schemaVersion));
   });
+
+  test('페이지 전체 확대 차단 및 캔버스 내부 전용 핀치 줌 계약이 spec.md 3.2절과 일치한다', () => {
+    const [, minZoom] = mustMatch(SPEC, /`MIN_ZOOM = (\d+(?:\.\d+)?)`/, 'MIN_ZOOM');
+    const [, maxZoom] = mustMatch(SPEC, /`MAX_ZOOM = (\d+(?:\.\d+)?)`/, 'MAX_ZOOM');
+
+    const canvasSource = readText('src/components/ColoringCanvas.tsx');
+    expect(canvasSource).toContain(`const MIN_ZOOM = ${minZoom};`);
+    expect(canvasSource).toContain(`const MAX_ZOOM = ${maxZoom};`);
+    expect(canvasSource).toContain('aria-label="원래 크기로"');
+
+    const appSource = readText('src/App.tsx');
+    expect(appSource).toContain("addEventListener('gesturestart'");
+    expect(appSource).toContain("addEventListener('gesturechange'");
+    expect(appSource).toContain("addEventListener('gestureend'");
+    expect(appSource).toContain("addEventListener('touchmove'");
+    expect(appSource).toContain("addEventListener('wheel'");
+
+    const cssSource = readText('src/index.css');
+    expect(cssSource).toMatch(/html,\s*body,\s*#root\s*\{[^}]*touch-action:\s*none;/);
+    expect(cssSource).toContain('touch-action: pan-y;');
+  });
 });
