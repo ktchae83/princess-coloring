@@ -1701,5 +1701,314 @@
         "bobY": 9
       }
     ]
+  },
+  {
+    "id": "fairy-heart",
+    "title": "하트 마법봉 요정",
+    "category": "fairy",
+    "image": "./templates/fairy-heart.png",
+    "effect": "sparkles",
+    "description": "하트 마법봉과 반짝이는 하트가 가득한 사랑스러운 요정",
+    "parts": [
+      {
+        "id": "wand-arm",
+        "pivot": [0.60, 0.48],
+        "polygon": [[0.58, 0.10], [0.82, 0.10], [0.76, 0.54], [0.56, 0.54]],
+        "motion": "wave",
+        "amplitudeDeg": 10,
+        "speed": 6.0,
+        "phase": 0
+      },
+      {
+        "id": "skirt",
+        "pivot": [0.50, 0.58],
+        "polygon": [[0.27, 0.57], [0.73, 0.57], [0.73, 0.81], [0.27, 0.81]],
+        "motion": "sway",
+        "amplitudeDeg": 2.6,
+        "speed": 4.2,
+        "phase": 0
+      },
+      {
+        "id": "floating-heart-right",
+        "pivot": [0.82, 0.39],
+        "polygon": [[0.70, 0.27], [0.95, 0.27], [0.95, 0.51], [0.70, 0.51]],
+        "motion": "bob",
+        "amplitudeDeg": 4,
+        "speed": 3.8,
+        "phase": 0.6,
+        "bobY": 8
+      }
+    ]
+  },
+  {
+    "id": "fairy-star",
+    "title": "초승달 별빛 요정",
+    "category": "fairy",
+    "image": "./templates/fairy-star.png",
+    "effect": "sparkles",
+    "description": "초승달 위에서 별빛 마법봉을 흔드는 반짝이는 요정",
+    "parts": [
+      {
+        "id": "wand-arm",
+        "pivot": [0.58, 0.45],
+        "polygon": [[0.56, 0.15], [0.75, 0.15], [0.71, 0.49], [0.56, 0.49]],
+        "motion": "wave",
+        "amplitudeDeg": 11,
+        "speed": 6.2,
+        "phase": 0
+      },
+      {
+        "id": "star-top-left",
+        "pivot": [0.17, 0.14],
+        "polygon": [[0.09, 0.06], [0.26, 0.06], [0.26, 0.22], [0.09, 0.22]],
+        "motion": "bob",
+        "amplitudeDeg": 8,
+        "speed": 4.2,
+        "phase": 0,
+        "bobY": 7
+      },
+      {
+        "id": "star-top-right",
+        "pivot": [0.83, 0.23],
+        "polygon": [[0.75, 0.15], [0.92, 0.15], [0.92, 0.31], [0.75, 0.31]],
+        "motion": "bob",
+        "amplitudeDeg": 8,
+        "speed": 4.2,
+        "phase": 1.5,
+        "bobY": 7
+      }
+    ]
+  },
+  {
+    "id": "fairy-flower",
+    "title": "꽃밭 물주기 요정",
+    "category": "fairy",
+    "image": "./templates/fairy-flower.png",
+    "effect": "petals",
+    "description": "하트 물뿌리개로 튤립 꽃밭에 물을 주는 다정한 꽃 요정",
+    "parts": [
+      {
+        "id": "sun",
+        "pivot": [0.77, 0.24],
+        "polygon": [[0.57, 0.03], [0.98, 0.03], [0.98, 0.45], [0.57, 0.45]],
+        "motion": "wave",
+        "amplitudeDeg": 8,
+        "speed": 3.5,
+        "phase": 0
+      },
+      {
+        "id": "tulip-left",
+        "pivot": [0.10, 0.83],
+        "polygon": [[0.01, 0.51], [0.20, 0.51], [0.20, 0.84], [0.01, 0.84]],
+        "motion": "sway",
+        "amplitudeDeg": 5,
+        "speed": 4.0,
+        "phase": 0
+      },
+      {
+        "id": "tulip-right",
+        "pivot": [0.90, 0.82],
+        "polygon": [[0.80, 0.51], [0.99, 0.51], [0.99, 0.83], [0.80, 0.83]],
+        "motion": "sway",
+        "amplitudeDeg": 5,
+        "speed": 4.0,
+        "phase": 1.4
+      }
+    ]
+  },
+  {
+    "id": "fairy-rainbow",
+    "title": "무지개 우산 요정",
+    "category": "fairy",
+    "image": "./templates/fairy-rainbow.png",
+    "effect": "bubbles",
+    "description": "일곱 빛깔 무지개 아래 예쁜 우산을 쓰고 산책하는 요정",
+    "parts": [
+      {
+        "id": "skirt",
+        "pivot": [0.50, 0.68],
+        "polygon": [[0.32, 0.68], [0.68, 0.68], [0.68, 0.87], [0.32, 0.87]],
+        "motion": "sway",
+        "amplitudeDeg": 3,
+        "speed": 4.2,
+        "phase": 0
+      },
+      {
+        "id": "right-wing",
+        "pivot": [0.63, 0.60],
+        "polygon": [[0.62, 0.51], [0.76, 0.51], [0.76, 0.71], [0.62, 0.71]],
+        "motion": "wave",
+        "amplitudeDeg": 7,
+        "speed": 7.0,
+        "phase": 0
+      },
+      {
+        "id": "cloud-right",
+        "pivot": [0.83, 0.44],
+        "polygon": [[0.68, 0.33], [0.98, 0.33], [0.98, 0.55], [0.68, 0.55]],
+        "motion": "bob",
+        "amplitudeDeg": 2,
+        "speed": 2.8,
+        "phase": 0.8,
+        "bobY": 6
+      }
+    ]
+  },
+  {
+    "id": "fairy-sea",
+    "title": "바다 소라 요정",
+    "category": "fairy",
+    "image": "./templates/fairy-sea.png",
+    "effect": "bubbles",
+    "description": "반짝이는 파도와 불가사리 친구들과 노는 바다 소라 요정",
+    "parts": [
+      {
+        "id": "sun",
+        "pivot": [0.17, 0.17],
+        "polygon": [[0.02, 0.02], [0.32, 0.02], [0.32, 0.32], [0.02, 0.32]],
+        "motion": "wave",
+        "amplitudeDeg": 9,
+        "speed": 3.5,
+        "phase": 0
+      },
+      {
+        "id": "starfish-left",
+        "pivot": [0.16, 0.86],
+        "polygon": [[0.07, 0.77], [0.26, 0.77], [0.26, 0.96], [0.07, 0.96]],
+        "motion": "bob",
+        "amplitudeDeg": 6,
+        "speed": 4.2,
+        "phase": 0,
+        "bobY": 6
+      },
+      {
+        "id": "starfish-right",
+        "pivot": [0.77, 0.90],
+        "polygon": [[0.70, 0.84], [0.84, 0.84], [0.84, 0.97], [0.70, 0.97]],
+        "motion": "bob",
+        "amplitudeDeg": 6,
+        "speed": 4.2,
+        "phase": 1.6,
+        "bobY": 6
+      }
+    ]
+  },
+  {
+    "id": "fairy-moon-crescent",
+    "title": "달님 그네 요정",
+    "category": "fairy",
+    "image": "./templates/fairy-moon-crescent.png",
+    "effect": "sparkles",
+    "description": "웃는 초승달에 앉아 반짝이는 별님과 이야기하는 요정",
+    "parts": [
+      {
+        "id": "big-star",
+        "pivot": [0.75, 0.22],
+        "polygon": [[0.64, 0.11], [0.87, 0.11], [0.87, 0.32], [0.64, 0.32]],
+        "motion": "bob",
+        "amplitudeDeg": 6,
+        "speed": 4.0,
+        "phase": 0,
+        "bobY": 8
+      },
+      {
+        "id": "top-left-star",
+        "pivot": [0.20, 0.13],
+        "polygon": [[0.14, 0.07], [0.27, 0.07], [0.27, 0.20], [0.14, 0.20]],
+        "motion": "bob",
+        "amplitudeDeg": 6,
+        "speed": 4.2,
+        "phase": 1.2,
+        "bobY": 6
+      },
+      {
+        "id": "wing",
+        "pivot": [0.48, 0.48],
+        "polygon": [[0.34, 0.38], [0.50, 0.38], [0.50, 0.60], [0.34, 0.60]],
+        "motion": "wave",
+        "amplitudeDeg": 7,
+        "speed": 7.0,
+        "phase": 0
+      }
+    ]
+  },
+  {
+    "id": "fairy-star-balloon",
+    "title": "별풍선 하늘 요정",
+    "category": "fairy",
+    "image": "./templates/fairy-star-balloon.png",
+    "effect": "butterflies",
+    "description": "웃는 별 풍선을 잡고 사과나무 마을 하늘을 나는 요정",
+    "parts": [
+      {
+        "id": "star-balloon",
+        "pivot": [0.51, 0.23],
+        "polygon": [[0.40, 0.02], [0.63, 0.02], [0.63, 0.24], [0.40, 0.24]],
+        "motion": "bob",
+        "amplitudeDeg": 5,
+        "speed": 3.4,
+        "phase": 0,
+        "bobY": 8
+      },
+      {
+        "id": "moon",
+        "pivot": [0.82, 0.14],
+        "polygon": [[0.72, 0.04], [0.92, 0.04], [0.92, 0.25], [0.72, 0.25]],
+        "motion": "bob",
+        "amplitudeDeg": 4,
+        "speed": 3.0,
+        "phase": 1.0,
+        "bobY": 6
+      },
+      {
+        "id": "cloud-right",
+        "pivot": [0.85, 0.34],
+        "polygon": [[0.76, 0.28], [0.96, 0.28], [0.96, 0.40], [0.76, 0.40]],
+        "motion": "bob",
+        "amplitudeDeg": 2,
+        "speed": 2.8,
+        "phase": 2.0,
+        "bobY": 6
+      }
+    ]
+  },
+  {
+    "id": "fairy-moon-full",
+    "title": "보름달 별친구 요정",
+    "category": "fairy",
+    "image": "./templates/fairy-moon-full.png",
+    "effect": "sparkles",
+    "description": "동그란 보름달과 귀여운 별 친구들과 밤하늘을 나는 요정",
+    "parts": [
+      {
+        "id": "star-top-right",
+        "pivot": [0.78, 0.19],
+        "polygon": [[0.66, 0.07], [0.90, 0.07], [0.90, 0.31], [0.66, 0.31]],
+        "motion": "bob",
+        "amplitudeDeg": 7,
+        "speed": 4.2,
+        "phase": 0,
+        "bobY": 8
+      },
+      {
+        "id": "star-bottom-left",
+        "pivot": [0.15, 0.70],
+        "polygon": [[0.03, 0.59], [0.27, 0.59], [0.27, 0.82], [0.03, 0.82]],
+        "motion": "bob",
+        "amplitudeDeg": 7,
+        "speed": 4.2,
+        "phase": 1.5,
+        "bobY": 7
+      },
+      {
+        "id": "fairy-wing",
+        "pivot": [0.73, 0.55],
+        "polygon": [[0.72, 0.47], [0.85, 0.47], [0.85, 0.67], [0.72, 0.67]],
+        "motion": "wave",
+        "amplitudeDeg": 8,
+        "speed": 7.2,
+        "phase": 0
+      }
+    ]
   }
 ]

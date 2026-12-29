@@ -118,6 +118,7 @@ export const CATEGORIES: {
   { id: 'nature', label: '자연', icon: '🌸' },
   { id: 'fantasy', label: '판타지', icon: '🧜‍♀️' },
   { id: 'animal', label: '동물친구', icon: '🦄' },
+  { id: 'fairy', label: '요정', icon: '🧚' },
 ];
 
 export const EFFECT_LABELS: Record<EffectType, { name: string; icon: string }> = {

@@ -86,8 +86,13 @@ test.describe('spec.md 불변 계약 검증', () => {
     const categoryLine = specLine('세부 카테고리(');
     const [, allId] = mustMatch(categoryLine, /`([a-z]+)`\(전체\)/, '전체 카테고리');
     const subCategories = parenItems(categoryLine.split('세부 카테고리')[1]);
-    const perCategory = Number(mustMatch(categoryLine, /카테고리당 (\d+)개/, '카테고리당 도안 수')[1]);
     expect(CATEGORIES.map((c) => c.id)).toEqual([allId, ...subCategories]);
+
+    const expectedCounts: Record<string, number> = {};
+    for (const match of categoryLine.matchAll(/`([a-z]+)`:\s*(\d+)개/g)) {
+      expectedCounts[match[1]] = Number(match[2]);
+    }
+    expect(Object.keys(expectedCounts)).toEqual(subCategories);
 
     const totalTemplates = Number(mustMatch(SPEC, /총 \*\*(\d+)개 도안\*\*/, '총 도안 수')[1]);
     const templates = JSON.parse(readText('public/templates/templates.json')) as TemplateItem[];
@@ -102,7 +107,7 @@ test.describe('spec.md 불변 계약 검증', () => {
         true
       );
     }
-    expect(counts).toEqual(Object.fromEntries(subCategories.map((c) => [c, perCategory])));
+    expect(counts).toEqual(expectedCounts);
   });
 
   test('templates.json 로드 실패 시 대체 도안 개수가 spec.md와 일치한다', () => {

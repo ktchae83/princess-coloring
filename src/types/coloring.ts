@@ -1,4 +1,4 @@
-export type CategoryType = 'all' | 'classic' | 'nature' | 'fantasy' | 'animal';
+export type CategoryType = 'all' | 'classic' | 'nature' | 'fantasy' | 'animal' | 'fairy';
 
 export type EffectType = 'sparkles' | 'petals' | 'snow' | 'bubbles' | 'butterflies';
 
