@@ -28,8 +28,11 @@ princess-coloring/
 ├── spec.md                              # [최우선 기준 명세] 임의 수정 금지
 ├── GEMINI.md                            # 로컬 운영·배포 가이드
 ├── package.json / vite.config.ts        # 패키지 및 빌드 설정 (base: './')
+├── tsconfig.json / tsconfig.e2e.json    # 앱 및 E2E TypeScript 설정
 ├── playwright.config.ts                 # Playwright E2E 테스트 설정
-├── .github/workflows/deploy.yml         # CI/CD (Playwright E2E → build → GitHub Pages)
+├── .githooks/commit-msg                 # 로컬 spec.md 무단 수정 차단 훅
+├── scripts/spec-guard.sh                # CI spec.md 무단 수정 차단 스크립트
+├── .github/workflows/deploy.yml         # CI/CD (spec-guard → typecheck:e2e → E2E → build → GitHub Pages)
 ├── public/templates/
 │   ├── templates.json                   # 48개 도안 메타데이터 (기존 4개 카테고리 × 10개 + 요정 8개)
 │   └── *.png                            # 도안 선화 이미지
@@ -85,6 +88,8 @@ princess-coloring/
 
 ## 4. 품질 게이트 및 배포 절차
 
-1. **E2E 및 스펙 계약 테스트:** `npm run test:e2e` (`playwright test`) 전체 통과
-2. **타입 체크 및 프로덕션 빌드:** `npm run build` (`tsc -b && vite build`) 통과
-3. **배포:** `main` 브랜치 푸시 시 `.github/workflows/deploy.yml`이 Playwright E2E 테스트 통과 후 빌드하여 GitHub Pages로 배포한다 (실패 시 `playwright-report` 아티팩트 업로드).
+1. **명세 변경 가드:** `.githooks/commit-msg` 및 `scripts/spec-guard.sh`로 승인 표식(`[spec-approved]`) 없는 `spec.md` 수정 차단
+2. **E2E 타입 검사:** `npm run typecheck:e2e` (`tsc -p tsconfig.e2e.json`) 통과
+3. **E2E 및 스펙 계약 테스트:** `npm run test:e2e` (`playwright test`) 전체 통과
+4. **타입 체크 및 프로덕션 빌드:** `npm run build` (`tsc -b && vite build`) 통과
+5. **배포:** `main` 브랜치 푸시 시 `.github/workflows/deploy.yml`이 위 품질 게이트 통과 후 빌드하여 GitHub Pages로 배포한다 (실패 시 `playwright-report` 아티팩트 업로드).

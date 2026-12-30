@@ -47,7 +47,7 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
           </button>
         </div>
 
-        {/* 카테고리 탭 (전체, 클래식, 자연, 판타지, 동물친구) */}
+        {/* 카테고리 탭 (전체, 클래식, 자연, 판타지, 동물친구, 요정) */}
         <div className="category-tabs" role="tablist">
           {CATEGORIES.map((cat) => {
             const isActive = selectedCategory === cat.id;

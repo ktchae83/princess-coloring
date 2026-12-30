@@ -187,7 +187,3 @@ export async function deleteDrawingFromStorage(templateId: string): Promise<void
   }
   await deleteLegacyDBRecord(templateId);
 }
-
-// 기존 함수명 호환 alias
-export const saveDrawingToDB = saveDrawingToStorage;
-export const deleteDrawingFromDB = deleteDrawingFromStorage;

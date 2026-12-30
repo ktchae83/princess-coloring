@@ -5,7 +5,7 @@ const thumbCache = new Map<string, string>();
 const loadedImages = new Map<string, HTMLImageElement>();
 
 /**
- * 12종 도안 이미지를 초기 로드 시 백그라운드에서 미리 디코딩하고
+ * 전체 도안 이미지를 초기 로드 시 백그라운드에서 미리 디코딩하고
  * 경량 256x256 미리보기 DataURL을 생성해 모달 오픈 시 빈칸 지연 없이 즉시 표시합니다.
  */
 export function preloadTemplates(
@@ -54,8 +54,4 @@ export function preloadTemplates(
 
     img.src = tpl.image;
   });
-}
-
-export function getCachedThumb(templateId: string): string | undefined {
-  return thumbCache.get(templateId);
 }

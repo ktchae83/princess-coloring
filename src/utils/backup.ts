@@ -82,6 +82,8 @@ export async function exportBackupJson(
   return payload.drawings.length;
 }
 
+const RASTER_IMAGE_DATA_URL_RE = /^data:image\/(?:png|webp|jpeg);base64,[A-Za-z0-9+/]+=*$/i;
+
 function isValidSavedDrawing(item: unknown): item is SavedDrawing {
   if (!item || typeof item !== 'object') return false;
   const candidate = item as Record<string, unknown>;
@@ -89,7 +91,7 @@ function isValidSavedDrawing(item: unknown): item is SavedDrawing {
     typeof candidate.templateId === 'string' &&
     candidate.templateId.trim().length > 0 &&
     typeof candidate.dataUrl === 'string' &&
-    candidate.dataUrl.startsWith('data:image/') &&
+    RASTER_IMAGE_DATA_URL_RE.test(candidate.dataUrl) &&
     typeof candidate.updatedAt === 'number' &&
     Number.isFinite(candidate.updatedAt) &&
     typeof candidate.completed === 'boolean'

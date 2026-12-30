@@ -60,8 +60,6 @@ export const PALETTE_36: ColorSwatch[] = [
   { name: '순백 화이트', hex: '#FFFFFF' },
 ];
 
-export const PALETTE_32: ColorSwatch[] = PALETTE_36;
-
 export const TOOL_LIST: {
   id: ToolType;
   label: string;

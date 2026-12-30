@@ -5,6 +5,7 @@ import {
   BRUSH_SIZES,
   CANVAS_SIZE,
   CATEGORIES,
+  EFFECT_LABELS,
   LOCKABLE_BRUSH_TOOLS,
   MAX_UNDO_STEPS,
   PALETTE_36,
@@ -55,6 +56,7 @@ test.describe('spec.md 불변 계약 검증', () => {
     expect(MAX_UNDO_STEPS).toBe(Number(undoSteps));
     expect(PALETTE_36).toHaveLength(Number(paletteCount));
     expect(new Set(PALETTE_36.map((c) => c.hex.toUpperCase())).size).toBe(PALETTE_36.length);
+    expect(new Set(PALETTE_36.map((c) => c.name.trim()).filter(Boolean)).size).toBe(PALETTE_36.length);
   });
 
   test('도구·선 안쪽 잠금·스티커·붓 굵기 구성이 spec.md 3.2절과 일치한다', () => {
@@ -76,6 +78,7 @@ test.describe('spec.md 불변 계약 검증', () => {
 
     const stickerLine = specLine('`STICKER_LIST`');
     expect(STICKER_LIST).toHaveLength(Number(mustMatch(stickerLine, /\*\*(\d+)종\*\*/, 'STICKER_LIST')[1]));
+    expect(new Set(STICKER_LIST.map((s) => s.id)).size).toBe(STICKER_LIST.length);
 
     const brushLine = specLine('`BRUSH_SIZES`');
     expect(BRUSH_SIZES).toHaveLength(Number(mustMatch(brushLine, /\*\*(\d+)단계\*\*/, 'BRUSH_SIZES')[1]));
@@ -100,14 +103,26 @@ test.describe('spec.md 불변 계약 검증', () => {
     expect(new Set(templates.map((t) => t.id)).size).toBe(templates.length);
 
     const counts: Record<string, number> = {};
+    const validEffects = new Set(Object.keys(EFFECT_LABELS));
+    const registeredFiles = new Set<string>();
     for (const item of templates) {
       counts[item.category] = (counts[item.category] ?? 0) + 1;
+      expect(validEffects.has(item.effect), `알 수 없는 마법 효과: ${item.id} -> ${item.effect}`).toBe(
+        true
+      );
       const relImage = item.image.replace(/^\.\//, '');
       expect(fs.existsSync(path.join(ROOT_DIR, 'public', relImage)), `도안 이미지 누락: ${relImage}`).toBe(
         true
       );
+      registeredFiles.add(path.basename(relImage));
     }
     expect(counts).toEqual(expectedCounts);
+
+    const diskPngs = fs
+      .readdirSync(path.join(ROOT_DIR, 'public', 'templates'))
+      .filter((f) => f.endsWith('.png'))
+      .sort();
+    expect(diskPngs).toEqual([...registeredFiles].sort());
   });
 
   test('templates.json 로드 실패 시 대체 도안 개수가 spec.md와 일치한다', () => {
@@ -152,5 +167,28 @@ test.describe('spec.md 불변 계약 검증', () => {
     const cssSource = readText('src/index.css');
     expect(cssSource).toMatch(/html,\s*body,\s*#root\s*\{[^}]*touch-action:\s*none;/);
     expect(cssSource).toContain('touch-action: pan-y;');
+  });
+
+  test('Vite base 경로·초기화 확인 alertdialog·CI 품질 게이트가 spec.md와 일치한다', () => {
+    const [, expectedBase] = mustMatch(SPEC, /`base: '([^']+)'`/, 'Vite base 경로');
+    expect(readText('vite.config.ts')).toContain(`base: '${expectedBase}'`);
+
+    const resetLine = specLine('role="alertdialog"');
+    const [, resetRole] = mustMatch(resetLine, /`role="([^"]+)"`/, '초기화 모달 role');
+    const [, resetLabel] = mustMatch(resetLine, /`role="[^"]+"`, `([^`]+)`/, '초기화 모달 라벨');
+    const resetModalSource = readText('src/components/ResetConfirmModal.tsx');
+    expect(resetModalSource).toContain(`role="${resetRole}"`);
+    expect(resetModalSource).toContain(`aria-label="${resetLabel}"`);
+
+    const deployWorkflow = readText('.github/workflows/deploy.yml');
+    const requiredGates = [
+      mustMatch(SPEC, /`(scripts\/spec-guard\.sh)`/, 'spec-guard 스크립트')[1],
+      mustMatch(SPEC, /`(npm run typecheck:e2e)`/, 'E2E 타입 검사')[1],
+      mustMatch(SPEC, /`(npm run test:e2e)`/, 'E2E 테스트')[1],
+      mustMatch(SPEC, /`(npm run build)`/, '프로덕션 빌드')[1],
+    ];
+    for (const gate of requiredGates) {
+      expect(deployWorkflow, `CI 워크플로에 누락된 게이트: ${gate}`).toContain(gate);
+    }
   });
 });

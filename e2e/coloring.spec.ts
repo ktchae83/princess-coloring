@@ -250,6 +250,31 @@ test.describe('프린세스 컬러링 E2E', () => {
     await expect(page.getByRole('status')).toContainText('프린세스 컬러링 백업 파일이 아니에요');
     await expect(galleryDialog.locator('.gallery-card')).toHaveCount(1);
 
+    // 비래스터(SVG) dataUrl이 포함된 백업 파일은 안전하게 무시되고 기존 작품이 유지됨
+    await galleryDialog
+      .locator('input[type="file"][aria-label="백업 파일 선택"]')
+      .setInputFiles({
+        name: 'svg-payload.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(
+          JSON.stringify({
+            app: 'princess-coloring',
+            version: 1,
+            exportedAt: Date.now(),
+            drawings: [
+              {
+                templateId: 'princess-unicorn',
+                dataUrl: 'data:image/svg+xml;base64,PHN2Zy8+',
+                updatedAt: Date.now() + 10_000,
+                completed: true,
+              },
+            ],
+          })
+        ),
+      });
+    await expect(page.getByRole('status')).toContainText('복원할 작품이 없어요');
+    await expect(galleryDialog.locator('.gallery-card')).toHaveCount(1);
+
     // 모달 닫은 후 캔버스에도 복원된 그림이 즉시 반영되었는지 확인
     await galleryDialog.getByRole('button', { name: '닫기' }).click();
     await expect.poll(() => countNonWhitePixels(page), { timeout: 5_000 }).toBeGreaterThan(0);
