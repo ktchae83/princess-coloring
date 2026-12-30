@@ -92,34 +92,146 @@ export const App: React.FC = () => {
     }, 2200);
   }, []);
 
-  // 모바일/태블릿 브라우저의 페이지 전체 핀치 줌 차단 (캔버스 내부 전용 줌만 허용)
+  // 모바일/태블릿 브라우저의 페이지 전체 핀치·더블탭 줌 차단 + 비정상 확대 시 축소 탈출구 보장
   useEffect(() => {
-    const preventGesture = (e: Event) => {
-      e.preventDefault();
-    };
-    const preventMultiTouchZoom = (e: TouchEvent) => {
-      if (e.touches.length >= 2) {
-        e.preventDefault();
+    const BROWSER_ZOOM_EPSILON = 1.01;
+    let lastTouchPinchDist: number | null = null;
+
+    const getBrowserZoomScale = (): number => window.visualViewport?.scale ?? 1;
+    const isBrowserZoomedIn = (): boolean => getBrowserZoomScale() > BROWSER_ZOOM_EPSILON;
+
+    const syncBrowserZoomEscapeState = () => {
+      if (isBrowserZoomedIn()) {
+        document.documentElement.dataset.browserZoomed = 'true';
+      } else {
+        delete document.documentElement.dataset.browserZoomed;
       }
     };
-    const preventCtrlWheelZoom = (e: WheelEvent) => {
-      if (e.ctrlKey) {
+
+    const getTwoFingerDistance = (touches: TouchList): number => {
+      const dx = touches[1].clientX - touches[0].clientX;
+      const dy = touches[1].clientY - touches[0].clientY;
+      return Math.hypot(dx, dy);
+    };
+
+    const handleGestureStart = (e: Event) => {
+      syncBrowserZoomEscapeState();
+      if (!isBrowserZoomedIn() && e.cancelable) {
         e.preventDefault();
       }
     };
 
-    document.addEventListener('gesturestart', preventGesture, { passive: false });
-    document.addEventListener('gesturechange', preventGesture, { passive: false });
-    document.addEventListener('gestureend', preventGesture, { passive: false });
+    const handleGestureChange = (e: Event) => {
+      syncBrowserZoomEscapeState();
+      if (isBrowserZoomedIn()) {
+        const gestureScale = (e as Event & { scale?: number }).scale;
+        // 브라우저가 이미 확대된 상태에서는 축소(scale <= 1) 제스처를 허용해 100% 복귀 보장
+        if (typeof gestureScale === 'number' && gestureScale <= 1) {
+          return;
+        }
+      }
+      if (e.cancelable) {
+        e.preventDefault();
+      }
+    };
+
+    const handleGestureEnd = (e: Event) => {
+      syncBrowserZoomEscapeState();
+      // 확대된 상태에서는 Safari의 1.0 탄성 복귀(bounce-back)가 막히지 않도록 허용
+      if (!isBrowserZoomedIn() && e.cancelable) {
+        e.preventDefault();
+      }
+    };
+
+    const handleMultiTouchStart = (e: TouchEvent) => {
+      syncBrowserZoomEscapeState();
+      if (e.touches.length < 2) {
+        lastTouchPinchDist = null;
+        return;
+      }
+      lastTouchPinchDist = getTwoFingerDistance(e.touches);
+      if (!isBrowserZoomedIn() && e.cancelable) {
+        e.preventDefault();
+      }
+    };
+
+    const preventMultiTouchZoom = (e: TouchEvent) => {
+      if (e.touches.length < 2) {
+        lastTouchPinchDist = null;
+        return;
+      }
+      syncBrowserZoomEscapeState();
+      const currentDist = getTwoFingerDistance(e.touches);
+      const prevDist = lastTouchPinchDist;
+      lastTouchPinchDist = currentDist;
+
+      if (isBrowserZoomedIn()) {
+        // 브라우저가 확대된 상태에서는 두 손가락을 오므리는 축소(pinch-in)를 허용
+        if (prevDist !== null && currentDist <= prevDist + 0.5) {
+          return;
+        }
+      }
+      if (e.cancelable) {
+        e.preventDefault();
+      }
+    };
+
+    const resetTouchPinchTracking = (e: TouchEvent) => {
+      if (e.touches.length < 2) {
+        lastTouchPinchDist = null;
+      }
+      syncBrowserZoomEscapeState();
+    };
+
+    const preventCtrlWheelZoom = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      syncBrowserZoomEscapeState();
+      // 브라우저가 확대된 상태에서 축소 방향(deltaY > 0) 입력은 허용하여 복구 보장
+      if (isBrowserZoomedIn() && e.deltaY > 0) {
+        return;
+      }
+      if (e.cancelable) {
+        e.preventDefault();
+      }
+    };
+
+    const preventDoubleClickZoom = (e: MouseEvent) => {
+      if (e.cancelable) {
+        e.preventDefault();
+      }
+    };
+
+    syncBrowserZoomEscapeState();
+
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', syncBrowserZoomEscapeState);
+    vv?.addEventListener('scroll', syncBrowserZoomEscapeState);
+    window.addEventListener('resize', syncBrowserZoomEscapeState);
+
+    document.addEventListener('gesturestart', handleGestureStart, { passive: false });
+    document.addEventListener('gesturechange', handleGestureChange, { passive: false });
+    document.addEventListener('gestureend', handleGestureEnd, { passive: false });
+    document.addEventListener('touchstart', handleMultiTouchStart, { passive: false });
     document.addEventListener('touchmove', preventMultiTouchZoom, { passive: false });
+    document.addEventListener('touchend', resetTouchPinchTracking, { passive: true });
+    document.addEventListener('touchcancel', resetTouchPinchTracking, { passive: true });
+    document.addEventListener('dblclick', preventDoubleClickZoom, { passive: false });
     window.addEventListener('wheel', preventCtrlWheelZoom, { passive: false });
 
     return () => {
-      document.removeEventListener('gesturestart', preventGesture);
-      document.removeEventListener('gesturechange', preventGesture);
-      document.removeEventListener('gestureend', preventGesture);
+      vv?.removeEventListener('resize', syncBrowserZoomEscapeState);
+      vv?.removeEventListener('scroll', syncBrowserZoomEscapeState);
+      window.removeEventListener('resize', syncBrowserZoomEscapeState);
+      document.removeEventListener('gesturestart', handleGestureStart);
+      document.removeEventListener('gesturechange', handleGestureChange);
+      document.removeEventListener('gestureend', handleGestureEnd);
+      document.removeEventListener('touchstart', handleMultiTouchStart);
       document.removeEventListener('touchmove', preventMultiTouchZoom);
+      document.removeEventListener('touchend', resetTouchPinchTracking);
+      document.removeEventListener('touchcancel', resetTouchPinchTracking);
+      document.removeEventListener('dblclick', preventDoubleClickZoom);
       window.removeEventListener('wheel', preventCtrlWheelZoom);
+      delete document.documentElement.dataset.browserZoomed;
     };
   }, []);
 

@@ -443,4 +443,209 @@ test.describe('프린세스 컬러링 E2E', () => {
     await expect(frame).toHaveAttribute('data-zoom-scale', '1.00');
     await expect(resetZoomBtn).toBeHidden();
   });
+
+  test('브라우저 전체 확대(visualViewport > 1) 발생 시 축소 탈출구가 열리고 100% 복귀 후 다시 잠기며 고스트 포인터를 자동 복구한다', async ({
+    page,
+  }) => {
+    // 1. 기본(100%) 상태: dblclick 차단 및 비상속 요소의 명시적 touch-action 확인
+    const initialCheck = await page.evaluate(() => {
+      const dblEvt = new MouseEvent('dblclick', { bubbles: true, cancelable: true });
+      document.body.dispatchEvent(dblEvt);
+      const topBtn = document.querySelector<HTMLElement>('.top-bar button');
+      return {
+        dblPrevented: dblEvt.defaultPrevented,
+        topBtnTouchAction: topBtn ? window.getComputedStyle(topBtn).touchAction : '',
+      };
+    });
+    expect(initialCheck.dblPrevented).toBe(true);
+    expect(initialCheck.topBtnTouchAction).toBe('none');
+
+    // 모달 오픈 시 고정 백드롭은 none, 스크롤 그리드 카드는 pan-y 유지 확인
+    await page.getByRole('button', { name: '도안 고르기' }).click();
+    const modalTouchActions = await page.evaluate(() => {
+      const backdrop = document.querySelector<HTMLElement>('.modal-backdrop');
+      const card = document.querySelector<HTMLElement>('.template-grid .template-card');
+      return {
+        backdrop: backdrop ? window.getComputedStyle(backdrop).touchAction : '',
+        card: card ? window.getComputedStyle(card).touchAction : '',
+      };
+    });
+    expect(modalTouchActions.backdrop).toBe('none');
+    expect(modalTouchActions.card).toBe('pan-y');
+    await page.getByRole('dialog').getByRole('button', { name: '닫기' }).click();
+
+    // 2. 브라우저 뷰포트가 비정상 확대(scale = 1.6)된 상황 시뮬레이션 → 축소 제스처만 허용되는지 검증
+    const zoomedEscapeResult = await page.evaluate(() => {
+      const vv = window.visualViewport;
+      if (!vv) throw new Error('visualViewport not supported');
+      const originalDescriptor = Object.getOwnPropertyDescriptor(
+        Object.getPrototypeOf(vv),
+        'scale'
+      );
+
+      let mockedScale = 1.6;
+      Object.defineProperty(vv, 'scale', {
+        configurable: true,
+        get: () => mockedScale,
+      });
+
+      try {
+        vv.dispatchEvent(new Event('resize'));
+
+        const zoomedAttr = document.documentElement.dataset.browserZoomed;
+        const canvasEl = document.querySelector<HTMLElement>('.drawing-canvas-layer')!;
+        const frameEl = document.querySelector<HTMLElement>('.canvas-frame')!;
+        const canvasTouchActionWhileZoomed = window.getComputedStyle(canvasEl).touchAction;
+
+        // 이미 확대된 상태에서 추가 확대(scale > 1, deltaY < 0, pinch-out)는 여전히 차단되어야 함
+        const gestureZoomIn = Object.assign(
+          new Event('gesturechange', { bubbles: true, cancelable: true }),
+          { scale: 1.25 }
+        );
+        document.dispatchEvent(gestureZoomIn);
+
+        const wheelZoomIn = new WheelEvent('wheel', {
+          bubbles: true,
+          cancelable: true,
+          ctrlKey: true,
+          deltaY: -80,
+        });
+        window.dispatchEvent(wheelZoomIn);
+
+        // 축소 복귀 제스처(gesture scale <= 1, gestureend, wheel deltaY > 0, 두 손가락 pinch-in)는 허용되어야 함
+        const gestureZoomOut = Object.assign(
+          new Event('gesturechange', { bubbles: true, cancelable: true }),
+          { scale: 0.75 }
+        );
+        document.dispatchEvent(gestureZoomOut);
+
+        const gestureEnd = new Event('gestureend', { bubbles: true, cancelable: true });
+        document.dispatchEvent(gestureEnd);
+
+        const wheelZoomOutOnCanvas = new WheelEvent('wheel', {
+          bubbles: true,
+          cancelable: true,
+          ctrlKey: true,
+          deltaY: 80,
+        });
+        frameEl.dispatchEvent(wheelZoomOutOnCanvas);
+
+        const makeTouch = (id: number, x: number, y: number) =>
+          new Touch({ identifier: id, target: document.body, clientX: x, clientY: y });
+
+        const touchStartZoomed = new TouchEvent('touchstart', {
+          bubbles: true,
+          cancelable: true,
+          touches: [makeTouch(1, 200, 300), makeTouch(2, 400, 300)],
+        });
+        document.dispatchEvent(touchStartZoomed);
+
+        const touchPinchOut = new TouchEvent('touchmove', {
+          bubbles: true,
+          cancelable: true,
+          touches: [makeTouch(1, 150, 300), makeTouch(2, 450, 300)],
+        });
+        document.dispatchEvent(touchPinchOut);
+
+        const touchPinchIn = new TouchEvent('touchmove', {
+          bubbles: true,
+          cancelable: true,
+          touches: [makeTouch(1, 240, 300), makeTouch(2, 360, 300)],
+        });
+        document.dispatchEvent(touchPinchIn);
+
+        // 100% 배율로 복귀 시 즉시 재잠금 확인
+        mockedScale = 1.0;
+        vv.dispatchEvent(new Event('resize'));
+
+        const relockedAttr = document.documentElement.dataset.browserZoomed;
+        const canvasTouchActionRelocked = window.getComputedStyle(canvasEl).touchAction;
+        const wheelAfterRelock = new WheelEvent('wheel', {
+          bubbles: true,
+          cancelable: true,
+          ctrlKey: true,
+          deltaY: 80,
+        });
+        window.dispatchEvent(wheelAfterRelock);
+
+        return {
+          zoomedAttr,
+          canvasTouchActionWhileZoomed,
+          gestureZoomInPrevented: gestureZoomIn.defaultPrevented,
+          wheelZoomInPrevented: wheelZoomIn.defaultPrevented,
+          gestureZoomOutPrevented: gestureZoomOut.defaultPrevented,
+          gestureEndPrevented: gestureEnd.defaultPrevented,
+          wheelZoomOutOnCanvasPrevented: wheelZoomOutOnCanvas.defaultPrevented,
+          touchStartZoomedPrevented: touchStartZoomed.defaultPrevented,
+          touchPinchOutPrevented: touchPinchOut.defaultPrevented,
+          touchPinchInPrevented: touchPinchIn.defaultPrevented,
+          relockedAttr: relockedAttr ?? null,
+          canvasTouchActionRelocked,
+          wheelAfterRelockPrevented: wheelAfterRelock.defaultPrevented,
+        };
+      } finally {
+        if (originalDescriptor) {
+          Object.defineProperty(vv, 'scale', originalDescriptor);
+        } else {
+          delete (vv as unknown as Record<string, unknown>).scale;
+        }
+        vv.dispatchEvent(new Event('resize'));
+      }
+    });
+
+    expect(zoomedEscapeResult).toEqual({
+      zoomedAttr: 'true',
+      canvasTouchActionWhileZoomed: 'manipulation',
+      gestureZoomInPrevented: true,
+      wheelZoomInPrevented: true,
+      gestureZoomOutPrevented: false,
+      gestureEndPrevented: false,
+      wheelZoomOutOnCanvasPrevented: false,
+      touchStartZoomedPrevented: false,
+      touchPinchOutPrevented: true,
+      touchPinchInPrevented: false,
+      relockedAttr: null,
+      canvasTouchActionRelocked: 'none',
+      wheelAfterRelockPrevented: true,
+    });
+
+    // 3. 캔버스 포인터 종료 유실(고스트 포인터) 후 새 단일 터치 시 핀치로 오인하지 않고 정상 색칠
+    await page.getByRole('button', { name: '굵게' }).click();
+    await page.evaluate(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>('.drawing-canvas-layer');
+      if (!canvas) throw new Error('Canvas not found');
+      const rect = canvas.getBoundingClientRect();
+
+      const dispatch = (
+        type: string,
+        pointerId: number,
+        isPrimary: boolean,
+        x: number,
+        y: number
+      ) => {
+        canvas.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerId,
+            pointerType: 'touch',
+            isPrimary,
+            clientX: x,
+            clientY: y,
+          })
+        );
+      };
+
+      // pointerup이 유실된 첫 번째 터치 시뮬레이션
+      dispatch('pointerdown', 91, true, rect.left + rect.width * 0.2, rect.top + rect.height * 0.2);
+
+      // 이후 새로운 단일 손가락(isPrimary: true) 드래그 입력
+      dispatch('pointerdown', 92, true, rect.left + rect.width * 0.3, rect.top + rect.height * 0.3);
+      dispatch('pointermove', 92, true, rect.left + rect.width * 0.4, rect.top + rect.height * 0.35);
+      dispatch('pointerup', 92, true, rect.left + rect.width * 0.4, rect.top + rect.height * 0.35);
+    });
+
+    await expect(page.locator('.canvas-frame')).toHaveAttribute('data-zoom-scale', '1.00');
+    expect(await countNonWhitePixels(page)).toBeGreaterThan(0);
+  });
 });

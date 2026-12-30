@@ -29,6 +29,8 @@ body,
   overflow: hidden;
   overscroll-behavior: none;
   touch-action: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   background: var(--bg-gradient);
   font-family: 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', sans-serif;
   color: var(--text-dark);
@@ -38,6 +40,30 @@ html,
 body {
   position: fixed;
   inset: 0;
+}
+
+/* touch-action은 CSS 비상속 속성이므로 고정 레이어·버튼·패널에도 명시적으로 브라우저 줌/더블탭 줌 차단 */
+.app-shell,
+.top-bar,
+.top-bar *,
+.workspace-area,
+.tool-panel,
+.tool-panel *,
+.modal-backdrop,
+.modal-card,
+.modal-header,
+.modal-header *,
+.category-tabs,
+.category-tabs *,
+.gallery-detail-view,
+.gallery-detail-view *,
+.gallery-backup-bar,
+.gallery-backup-bar *,
+.reset-confirm-card,
+.reset-confirm-card *,
+.canvas-zoom-reset-btn,
+.toast-banner {
+  touch-action: none;
 }
 
 /* 전체 100dvh 고정 레이아웃 */
@@ -1016,6 +1042,7 @@ body {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+  font-size: 16px;
 }
 
 @keyframes modalPop {
@@ -1126,6 +1153,10 @@ body {
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
   padding: 4px;
+}
+
+.template-grid * {
+  touch-action: pan-y;
 }
 
 .template-card {
@@ -1506,6 +1537,10 @@ body {
     touch-action: pan-y;
   }
 
+  .tool-panel * {
+    touch-action: pan-y;
+  }
+
   .panel-section,
   .palette-section {
     flex: 0 0 auto;
@@ -1683,6 +1718,10 @@ body {
     touch-action: pan-y;
   }
 
+  .tool-panel * {
+    touch-action: pan-y;
+  }
+
   .panel-section,
   .palette-section {
     flex: 0 0 auto;
@@ -1744,4 +1783,36 @@ body {
   .swatch-check {
     font-size: 16px;
   }
+}
+
+/* 예외 경로로 브라우저 뷰포트(visualViewport) 자체가 확대된 경우 두 손가락 축소·이동 복구를 즉시 허용 */
+html[data-browser-zoomed='true'],
+html[data-browser-zoomed='true'] body,
+html[data-browser-zoomed='true'] #root,
+html[data-browser-zoomed='true'] .app-shell,
+html[data-browser-zoomed='true'] .top-bar,
+html[data-browser-zoomed='true'] .top-bar *,
+html[data-browser-zoomed='true'] .workspace-area,
+html[data-browser-zoomed='true'] .canvas-frame,
+html[data-browser-zoomed='true'] .canvas-viewport,
+html[data-browser-zoomed='true'] .drawing-canvas-layer,
+html[data-browser-zoomed='true'] .canvas-zoom-reset-btn,
+html[data-browser-zoomed='true'] .tool-panel,
+html[data-browser-zoomed='true'] .tool-panel *,
+html[data-browser-zoomed='true'] .modal-backdrop,
+html[data-browser-zoomed='true'] .modal-card,
+html[data-browser-zoomed='true'] .modal-header,
+html[data-browser-zoomed='true'] .modal-header *,
+html[data-browser-zoomed='true'] .category-tabs,
+html[data-browser-zoomed='true'] .category-tabs *,
+html[data-browser-zoomed='true'] .template-grid,
+html[data-browser-zoomed='true'] .template-grid *,
+html[data-browser-zoomed='true'] .gallery-detail-view,
+html[data-browser-zoomed='true'] .gallery-detail-view *,
+html[data-browser-zoomed='true'] .gallery-backup-bar,
+html[data-browser-zoomed='true'] .gallery-backup-bar *,
+html[data-browser-zoomed='true'] .reset-confirm-card,
+html[data-browser-zoomed='true'] .reset-confirm-card *,
+html[data-browser-zoomed='true'] .toast-banner {
+  touch-action: manipulation;
 }

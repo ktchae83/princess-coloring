@@ -200,6 +200,41 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
       }
     }, [isMagicPlaying, resetZoom]);
 
+    const resetAllPointerInteractions = useCallback(() => {
+      if (isDrawingRef.current) {
+        isDrawingRef.current = false;
+        activeDrawPointerIdRef.current = null;
+        lastPointRef.current = null;
+        activeRegionMaskRef.current = null;
+      }
+      activePointersRef.current.clear();
+      if (pinchSessionRef.current) {
+        pinchSessionRef.current = null;
+        if (viewTransformRef.current.scale <= ZOOM_SNAP_THRESHOLD) {
+          resetZoom();
+        }
+      }
+      wasPinchingRef.current = false;
+    }, [resetZoom]);
+
+    // 포커스 이탈·백그라운드 전환 시 고아(ghost) 포인터가 남아 오작동하지 않도록 초기화
+    useEffect(() => {
+      const handleWindowBlur = () => {
+        resetAllPointerInteractions();
+      };
+      const handleVisibilityChange = () => {
+        if (document.hidden) {
+          resetAllPointerInteractions();
+        }
+      };
+      window.addEventListener('blur', handleWindowBlur);
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+      return () => {
+        window.removeEventListener('blur', handleWindowBlur);
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+      };
+    }, [resetAllPointerInteractions]);
+
     // 화면 크기 변경(회전 등) 시 확대 위치 경계 재보정
     useEffect(() => {
       const handleResize = () => {
@@ -219,11 +254,16 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
 
       const handleWheel = (e: WheelEvent) => {
         if (!e.ctrlKey) return;
+        const current = viewTransformRef.current;
+        const browserZoomScale = window.visualViewport?.scale ?? 1;
+        // 브라우저 뷰포트 자체가 확대된 상태에서 내부 캔버스가 이미 100%라면 축소 입력이 브라우저 복구로 전달되게 허용
+        if (browserZoomScale > 1.01 && current.scale <= MIN_ZOOM && e.deltaY > 0) {
+          return;
+        }
         e.preventDefault();
         const rect = frame.getBoundingClientRect();
         const localX = e.clientX - rect.left;
         const localY = e.clientY - rect.top;
-        const current = viewTransformRef.current;
         const factor = Math.exp(-e.deltaY * 0.01);
         const rawScale = current.scale * factor;
 
@@ -459,6 +499,24 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       if (!ctx) return;
 
+      // OS 제스처 등으로 이전 터치 종료 이벤트가 유실된 경우 새 단일(primary) 터치 시작 시 고아 포인터 정리
+      if (
+        activePointersRef.current.size > 0 &&
+        !activePointersRef.current.has(e.pointerId) &&
+        ((e.pointerType === 'touch' && e.isPrimary) || e.pointerType === 'mouse')
+      ) {
+        if (isDrawingRef.current) {
+          isDrawingRef.current = false;
+          activeDrawPointerIdRef.current = null;
+          lastPointRef.current = null;
+          activeRegionMaskRef.current = null;
+          triggerSave();
+        }
+        activePointersRef.current.clear();
+        pinchSessionRef.current = null;
+        wasPinchingRef.current = false;
+      }
+
       activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
       try {
         canvas.setPointerCapture(e.pointerId);
@@ -665,9 +723,9 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
     };
 
     const handlePointerUpOrCancel = (e: React.PointerEvent<HTMLCanvasElement>) => {
-      activePointersRef.current.delete(e.pointerId);
+      const hadPointer = activePointersRef.current.delete(e.pointerId);
 
-      if (pinchSessionRef.current) {
+      if (hadPointer && pinchSessionRef.current) {
         if (activePointersRef.current.size >= 2) {
           beginPinchSession();
         } else {
@@ -683,7 +741,9 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
       }
 
       if (!isDrawingRef.current || activeDrawPointerIdRef.current !== e.pointerId) return;
-      e.preventDefault();
+      if (e.cancelable) {
+        e.preventDefault();
+      }
       isDrawingRef.current = false;
       activeDrawPointerIdRef.current = null;
       lastPointRef.current = null;
@@ -716,6 +776,7 @@ export const ColoringCanvas = forwardRef<ColoringCanvasHandle, ColoringCanvasPro
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUpOrCancel}
               onPointerCancel={handlePointerUpOrCancel}
+              onLostPointerCapture={handlePointerUpOrCancel}
             />
 
             {/* 상단 레이어: 흑백 외곽선 도안 PNG (mix-blend-mode: multiply) */}
