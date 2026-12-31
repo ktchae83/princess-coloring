@@ -1,4 +1,5 @@
 import React from 'react';
+import { useDialogEscape } from '../hooks/useDialogEscape';
 
 interface ResetConfirmModalProps {
   isOpen: boolean;
@@ -15,6 +16,8 @@ export const ResetConfirmModal: React.FC<ResetConfirmModalProps> = ({
   onConfirm,
   onCancel,
 }) => {
+  useDialogEscape(isOpen, onCancel);
+
   if (!isOpen) return null;
 
   return (

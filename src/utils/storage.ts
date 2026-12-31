@@ -12,7 +12,7 @@ function readIndexIds(): string[] {
     const raw = window.localStorage.getItem(LS_INDEX_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
   } catch {
     return [];
   }
@@ -53,8 +53,12 @@ function compressDataUrl(dataUrl: string, targetSize: number, quality: number): 
   });
 }
 
-function openLegacyDB(): Promise<IDBDatabase> {
+function openDrawingsDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('IndexedDB unavailable'));
+      return;
+    }
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
@@ -67,9 +71,25 @@ function openLegacyDB(): Promise<IDBDatabase> {
   });
 }
 
-async function deleteLegacyDBRecord(templateId: string): Promise<void> {
+async function putDrawingInDB(drawing: SavedDrawing): Promise<boolean> {
   try {
-    const db = await openLegacyDB();
+    const db = await openDrawingsDB();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(drawing);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function deleteDBRecord(templateId: string): Promise<void> {
+  try {
+    const db = await openDrawingsDB();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       tx.objectStore(STORE_NAME).delete(templateId);
@@ -78,13 +98,13 @@ async function deleteLegacyDBRecord(templateId: string): Promise<void> {
     });
     db.close();
   } catch {
-    // ignore legacy cleanup error
+    // ignore cleanup error
   }
 }
 
-async function loadLegacyDBMap(): Promise<Record<string, SavedDrawing>> {
+async function loadAllDBMap(): Promise<Record<string, SavedDrawing>> {
   try {
-    const db = await openLegacyDB();
+    const db = await openDrawingsDB();
     const list = await new Promise<SavedDrawing[]>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readonly');
       const req = tx.objectStore(STORE_NAME).getAll();
@@ -94,7 +114,9 @@ async function loadLegacyDBMap(): Promise<Record<string, SavedDrawing>> {
     db.close();
     const map: Record<string, SavedDrawing> = {};
     for (const item of list) {
-      map[item.templateId] = item;
+      if (item && item.templateId) {
+        map[item.templateId] = item;
+      }
     }
     return map;
   } catch {
@@ -103,10 +125,28 @@ async function loadLegacyDBMap(): Promise<Record<string, SavedDrawing>> {
 }
 
 /**
- * 현재 도안 작업 상태를 localStorage에 자동 저장합니다.
- * localStorage 용량 제한을 초과할 경우 자동으로 경량 압축(WebP/JPEG)하여 안정적으로 저장합니다.
+ * 현재 도안 작업 상태를 저장합니다.
+ * - 동일 오리진(ktchae83.github.io)의 5MB localStorage 쿼터를 보호하기 위해 대용량 래스터 그림은
+ *   IndexedDB에 우선 저장하고, localStorage에는 경량 도안 ID 인덱스만 유지합니다.
+ * - IndexedDB 사용이 불가능한 환경에서는 기존 localStorage 경량 압축(WebP/JPEG) 저장으로 폴백합니다.
  */
 export async function saveDrawingToStorage(drawing: SavedDrawing): Promise<void> {
+  const savedToDb = await putDrawingInDB(drawing);
+  if (savedToDb) {
+    try {
+      // 동일 오리진 localStorage 용량 확보를 위해 기존 대용량 키가 남아 있으면 제거
+      window.localStorage.removeItem(`${LS_PREFIX}${drawing.templateId}`);
+    } catch {
+      // ignore
+    }
+    const ids = readIndexIds();
+    if (!ids.includes(drawing.templateId)) {
+      writeIndexIds([...ids, drawing.templateId]);
+    }
+    return;
+  }
+
+  // IndexedDB 불가 환경: localStorage 폴백 + 용량 부족 시 경량 압축 재시도
   const key = `${LS_PREFIX}${drawing.templateId}`;
 
   const tryWrite = (payload: SavedDrawing): boolean => {
@@ -126,7 +166,6 @@ export async function saveDrawingToStorage(drawing: SavedDrawing): Promise<void>
     return;
   }
 
-  // 용량 부족 시 1차: 768px 경량 압축, 2차: 512px 경량 압축 재시도
   try {
     const compact1 = await compressDataUrl(drawing.dataUrl, 768, 0.82);
     if (tryWrite({ ...drawing, dataUrl: compact1 })) return;
@@ -139,39 +178,62 @@ export async function saveDrawingToStorage(drawing: SavedDrawing): Promise<void>
 }
 
 /**
- * 저장된 모든 도안 작업을 불러옵니다. (localStorage 우선 + 기존 IndexedDB 데이터 자동 병합)
+ * 저장된 모든 도안 작업을 불러옵니다.
+ * - 과거 localStorage에 저장된 대용량 그림이 있으면 IndexedDB로 자동 이관하고 localStorage 공간을 회수합니다.
+ * - localStorage 인덱스(LS_INDEX_KEY)에 등록된 활성 작품만 반환하여 스토리지 초기화 시 일관성을 보장합니다.
  */
 export async function loadAllDrawingsMap(): Promise<Record<string, SavedDrawing>> {
   const map: Record<string, SavedDrawing> = {};
+  const indexedIds = new Set<string>(readIndexIds());
+  const legacyLsItems: SavedDrawing[] = [];
 
-  // 1. 기존 IndexedDB 데이터가 남아 있다면 먼저 로드(하위 호환)
-  const legacyMap = await loadLegacyDBMap();
-  Object.assign(map, legacyMap);
-
-  // 2. localStorage 데이터 로드 및 덮어쓰기
+  // 1. 기존 localStorage에 남아 있는 대용량 그림 키 스캔
   try {
-    const ids = new Set<string>(readIndexIds());
     for (let i = 0; i < window.localStorage.length; i++) {
       const k = window.localStorage.key(i);
       if (k && k.startsWith(LS_PREFIX)) {
-        ids.add(k.slice(LS_PREFIX.length));
-      }
-    }
-
-    for (const id of ids) {
-      const raw = window.localStorage.getItem(`${LS_PREFIX}${id}`);
-      if (!raw) continue;
-      try {
-        const parsed = JSON.parse(raw) as SavedDrawing;
-        if (parsed && parsed.templateId) {
-          map[parsed.templateId] = parsed;
+        const raw = window.localStorage.getItem(k);
+        if (!raw) continue;
+        try {
+          const parsed = JSON.parse(raw) as SavedDrawing;
+          if (parsed && parsed.templateId) {
+            legacyLsItems.push(parsed);
+            indexedIds.add(parsed.templateId);
+          }
+        } catch {
+          // ignore corrupted item
         }
-      } catch {
-        // ignore corrupted item
       }
     }
   } catch (err) {
-    console.warn('localStorage 로드 중 오류:', err);
+    console.warn('localStorage 스캔 중 오류:', err);
+  }
+
+  // 2. IndexedDB에서 전체 로드 후 활성 인덱스에 속한 항목만 반영
+  const dbMap = await loadAllDBMap();
+  for (const id of indexedIds) {
+    if (dbMap[id]) {
+      map[id] = dbMap[id];
+    }
+  }
+
+  // 3. 기존 localStorage 대용량 항목을 IndexedDB로 이관하고 localStorage 공간 회수
+  for (const item of legacyLsItems) {
+    const existing = map[item.templateId];
+    const newest = !existing || item.updatedAt >= existing.updatedAt ? item : existing;
+    map[item.templateId] = newest;
+    const migrated = await putDrawingInDB(newest);
+    if (migrated) {
+      try {
+        window.localStorage.removeItem(`${LS_PREFIX}${item.templateId}`);
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  if (legacyLsItems.length > 0) {
+    writeIndexIds([...indexedIds]);
   }
 
   return map;
@@ -185,5 +247,5 @@ export async function deleteDrawingFromStorage(templateId: string): Promise<void
   } catch (err) {
     console.warn('localStorage 삭제 중 오류:', err);
   }
-  await deleteLegacyDBRecord(templateId);
+  await deleteDBRecord(templateId);
 }

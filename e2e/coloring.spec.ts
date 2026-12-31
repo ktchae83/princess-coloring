@@ -648,4 +648,64 @@ test.describe('프린세스 컬러링 E2E', () => {
     await expect(page.locator('.canvas-frame')).toHaveAttribute('data-zoom-scale', '1.00');
     expect(await countNonWhitePixels(page)).toBeGreaterThan(0);
   });
+
+  test('모든 모달이 Escape 키로 닫히며, 대용량 그림 데이터는 localStorage 쿼터를 점유하지 않고 IndexedDB에 저장된다', async ({
+    page,
+  }) => {
+    // 1. 도안 모달 Escape 닫기
+    await page.getByRole('button', { name: '도안 고르기' }).click();
+    const templateDialog = page.getByRole('dialog');
+    await expect(templateDialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(templateDialog).toBeHidden();
+
+    // 2. 갤러리 모달 Escape 닫기
+    await page.getByRole('button', { name: '내 작품 갤러리' }).click();
+    const galleryDialog = page.getByRole('dialog', { name: '내 작품 전시관' });
+    await expect(galleryDialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(galleryDialog).toBeHidden();
+
+    // 3. 초기화 확인 모달 Escape 닫기
+    await page.getByRole('button', { name: '초기화' }).click();
+    const resetDialog = page.getByRole('alertdialog', { name: '그림 초기화 확인' });
+    await expect(resetDialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(resetDialog).toBeHidden();
+
+    // 4. 색칠 저장 시 localStorage에는 경량 인덱스만 남고 대용량 drawing:* 키는 저장되지 않음
+    await page.getByRole('button', { name: '굵게' }).click();
+    await paintStrokeOnCanvas(page);
+    await expect.poll(() => countNonWhitePixels(page), { timeout: 5_000 }).toBeGreaterThan(0);
+
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const keys: string[] = [];
+            for (let i = 0; i < window.localStorage.length; i++) {
+              const k = window.localStorage.key(i);
+              if (k) keys.push(k);
+            }
+            return keys;
+          }),
+        { timeout: 5_000 }
+      )
+      .toContain('princess-coloring:v2:index');
+
+    const heavyLsKeys = await page.evaluate(() => {
+      const keys: string[] = [];
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const k = window.localStorage.key(i);
+        if (k && k.startsWith('princess-coloring:v2:drawing:')) keys.push(k);
+      }
+      return keys;
+    });
+    expect(heavyLsKeys).toEqual([]);
+
+    // 새로고침 후 IndexedDB에서 정상 복원되는지 확인
+    await page.reload();
+    await waitForTemplateReady(page);
+    await expect.poll(() => countNonWhitePixels(page), { timeout: 5_000 }).toBeGreaterThan(0);
+  });
 });

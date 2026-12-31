@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CATEGORIES, EFFECT_LABELS } from '../constants/palette';
+import { useDialogEscape } from '../hooks/useDialogEscape';
 import { CategoryType, SavedDrawing, TemplateItem } from '../types/coloring';
 
 interface TemplateModalProps {
@@ -22,6 +23,7 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
   onClose,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<CategoryType>('all');
+  useDialogEscape(isOpen, onClose);
 
   if (!isOpen) return null;
 

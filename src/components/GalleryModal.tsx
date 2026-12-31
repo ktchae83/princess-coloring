@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CANVAS_SIZE } from '../constants/palette';
+import { useDialogEscape } from '../hooks/useDialogEscape';
 import { SavedDrawing, TemplateItem } from '../types/coloring';
 import { playSoundEffect } from '../utils/sound';
 import { speakPraise } from '../utils/speech';
@@ -37,6 +38,7 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
 }) => {
   const [selectedEntry, setSelectedEntry] = useState<GalleryEntry | null>(null);
   const [isReplayPlaying, setIsReplayPlaying] = useState(false);
+  useDialogEscape(isOpen, onClose);
 
   const previewDrawCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const previewOutlineImgRef = useRef<HTMLImageElement | null>(null);
