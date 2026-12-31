@@ -169,7 +169,61 @@ test.describe('spec.md 불변 계약 검증', () => {
     expect(cssSource).toContain('touch-action: pan-y;');
   });
 
-  test('Vite base 경로·초기화 확인 alertdialog·CI 품질 게이트가 spec.md와 일치한다', () => {
+  test('기술 스택(React·TS·Vite·Oxlint)과 브라우저 빌드 타깃이 spec.md 1절과 일치한다', () => {
+    const pkg = JSON.parse(readText('package.json')) as {
+      dependencies: Record<string, string>;
+      devDependencies: Record<string, string>;
+      scripts: Record<string, string>;
+    };
+    const [, reactMajor, tsMajor, viteMajor] = mustMatch(
+      SPEC,
+      /React (\d+), TypeScript (\d+), Vite (\d+), Oxlint/,
+      '기술 스택 버전'
+    );
+    const majorOf = (range: string | undefined, name: string): string => {
+      if (!range) throw new Error(`package.json에서 ${name} 의존성을 찾지 못했습니다.`);
+      const m = range.match(/(\d+)/);
+      if (!m) throw new Error(`${name} 버전 파싱 실패: ${range}`);
+      return m[1];
+    };
+
+    expect(majorOf(pkg.dependencies.react, 'react')).toBe(reactMajor);
+    expect(majorOf(pkg.devDependencies.typescript, 'typescript')).toBe(tsMajor);
+    expect(majorOf(pkg.devDependencies.vite, 'vite')).toBe(viteMajor);
+    expect(pkg.devDependencies.oxlint, 'oxlint devDependency 누락').toBeTruthy();
+    expect(pkg.scripts.lint).toContain('oxlint');
+
+    const [, expectedTargets] = mustMatch(SPEC, /`build\.target: \[([^\]]+)\]`/, '브라우저 타깃');
+    const viteConfig = readText('vite.config.ts');
+    const [, actualTargets] = mustMatch(viteConfig, /target: \[([^\]]+)\]/, 'vite.config.ts target');
+    const normalize = (s: string) => s.split(',').map((t) => t.trim().replace(/'/g, ''));
+    expect(normalize(actualTargets)).toEqual(normalize(expectedTargets));
+  });
+
+  test('IndexedDB 우선 저장·localStorage 경량 인덱스·모달 Escape 계약이 spec.md 3.3절과 일치한다', () => {
+    const storageSource = readText('src/utils/storage.ts');
+    const [, dbName] = mustMatch(SPEC, /`DB_NAME = '([^']+)'`/, 'IndexedDB DB_NAME');
+    const [, storeName] = mustMatch(SPEC, /`STORE_NAME = '([^']+)'`/, 'IndexedDB STORE_NAME');
+    const [, indexKey] = mustMatch(SPEC, /`LS_INDEX_KEY = '([^']+)'`/, 'localStorage 인덱스 키');
+    const [, lsPrefix] = mustMatch(SPEC, /`LS_PREFIX = '([^']+)'`/, 'localStorage 레거시 접두사');
+
+    expect(storageSource).toContain(`const DB_NAME = '${dbName}';`);
+    expect(storageSource).toContain(`const STORE_NAME = '${storeName}';`);
+    expect(storageSource).toContain(`const LS_INDEX_KEY = '${indexKey}';`);
+    expect(storageSource).toContain(`const LS_PREFIX = '${lsPrefix}';`);
+    expect(storageSource).toContain('const savedToDb = await putDrawingInDB(drawing);');
+
+    const modalLine = specLine('`useDialogEscape`');
+    const modalNames = parenItems(modalLine);
+    expect(modalNames.length).toBeGreaterThanOrEqual(3);
+    for (const modalName of modalNames) {
+      const rel = `src/components/${modalName}.tsx`;
+      const source = readText(rel);
+      expect(source, `${rel} useDialogEscape 호출 누락`).toContain('useDialogEscape(');
+    }
+  });
+
+  test('Vite base 경로·초기화 확인 alertdialog·CI 품질 게이트·디렉터리 트리 및 E2E 케이스 수가 spec.md와 일치한다', () => {
     const [, expectedBase] = mustMatch(SPEC, /`base: '([^']+)'`/, 'Vite base 경로');
     expect(readText('vite.config.ts')).toContain(`base: '${expectedBase}'`);
 
@@ -180,9 +234,11 @@ test.describe('spec.md 불변 계약 검증', () => {
     expect(resetModalSource).toContain(`role="${resetRole}"`);
     expect(resetModalSource).toContain(`aria-label="${resetLabel}"`);
 
+    const pkg = JSON.parse(readText('package.json')) as { scripts: Record<string, string> };
     const deployWorkflow = readText('.github/workflows/deploy.yml');
     const requiredGates = [
       mustMatch(SPEC, /`(scripts\/spec-guard\.sh)`/, 'spec-guard 스크립트')[1],
+      mustMatch(SPEC, /`(npm run lint)`/, '린트 게이트')[1],
       mustMatch(SPEC, /`(npm run typecheck:e2e)`/, 'E2E 타입 검사')[1],
       mustMatch(SPEC, /`(npm run test:e2e)`/, 'E2E 테스트')[1],
       mustMatch(SPEC, /`(npm run build)`/, '프로덕션 빌드')[1],
@@ -190,5 +246,38 @@ test.describe('spec.md 불변 계약 검증', () => {
     for (const gate of requiredGates) {
       expect(deployWorkflow, `CI 워크플로에 누락된 게이트: ${gate}`).toContain(gate);
     }
+    expect(deployWorkflow).toContain('pull_request:');
+    for (const scriptName of ['lint', 'typecheck:e2e', 'test:e2e', 'build']) {
+      expect(pkg.scripts[scriptName], `package.json 누락 스크립트: ${scriptName}`).toBeTruthy();
+    }
+
+    // 디렉터리 트리(src/components, src/hooks, src/utils)와 실제 파일 양방향 검증
+    const treeBlock = mustMatch(SPEC, /```text\n([\s\S]*?)```/, '디렉터리 트리')[1];
+    const listFiles = (relDir: string, ext: string) =>
+      fs
+        .readdirSync(path.join(ROOT_DIR, relDir))
+        .filter((f) => f.endsWith(ext))
+        .sort();
+
+    for (const file of listFiles('src/components', '.tsx')) {
+      expect(treeBlock, `spec.md 디렉터리 트리에 누락된 컴포넌트: ${file}`).toContain(file);
+    }
+    for (const file of listFiles('src/hooks', '.ts')) {
+      expect(treeBlock, `spec.md 디렉터리 트리에 누락된 훅: ${file}`).toContain(file);
+    }
+    for (const file of listFiles('src/utils', '.ts')) {
+      const stem = file.replace(/\.ts$/, '');
+      expect(treeBlock, `spec.md 디렉터리 트리에 누락된 유틸: ${stem}`).toContain(stem);
+    }
+
+    // E2E 케이스 수 스냅샷 일치 확인
+    const [, expectedE2eCount] = mustMatch(
+      SPEC,
+      /coloring\.spec\.ts\s+#[^\n]*\((\d+)개 케이스\)/,
+      'E2E 케이스 수'
+    );
+    const e2eSource = readText('e2e/coloring.spec.ts');
+    const actualE2eCount = [...e2eSource.matchAll(/^\s{2}test\(/gm)].length;
+    expect(actualE2eCount).toBe(Number(expectedE2eCount));
   });
 });
